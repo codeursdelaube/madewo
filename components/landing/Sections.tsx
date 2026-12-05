@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { FEATURES, SOON } from "@/config/features";
 import QRCode from "qrcode";
@@ -65,6 +66,27 @@ export function MeaningSection({ t }: { t: Dictionary["meaning"] }) {
           </h2>
           <p className="mt-4 text-lg text-base-content/75">{t.sub}</p>
         </Reveal>
+      </div>
+      <div className="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-4 px-5 md:mt-16 md:gap-8">
+        {t.photos.map((photo, i) => (
+          <Reveal key={photo.src} className={i % 2 ? "mt-10 md:mt-16" : ""}>
+            <figure>
+              <div className="rounded-[1.75rem] border border-accent/50 bg-base-100 p-1.5 shadow-xl shadow-primary/10 md:p-2">
+                <Image
+                  src={photo.src}
+                  width={photo.width}
+                  height={photo.height}
+                  alt={photo.alt}
+                  sizes="(min-width: 768px) 430px, 46vw"
+                  className="aspect-[4/5] w-full rounded-[1.4rem] object-cover object-top"
+                />
+              </div>
+              <figcaption className="mt-3 text-center text-[0.7rem] tracking-[0.12em] text-primary uppercase md:text-sm md:tracking-[0.2em]">
+                {photo.caption}
+              </figcaption>
+            </figure>
+          </Reveal>
+        ))}
       </div>
     </section>
   );

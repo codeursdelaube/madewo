@@ -26,6 +26,22 @@ export const en: Dictionary = {
     eyebrow: "What the name means",
     line: "In Ewe, “Madéwo” means “I will marry you”.",
     sub: "A promise made long before the party. We take care of the rest.",
+    photos: [
+      {
+        src: "/couples/couple-yoruba.webp",
+        width: 900,
+        height: 1200,
+        caption: "Traditional wedding",
+        alt: "The couple in white lace, the bride wearing a gele, the groom holding her in his arms; they smile at each other.",
+      },
+      {
+        src: "/couples/couple-civil.webp",
+        width: 900,
+        height: 1125,
+        caption: "Civil wedding",
+        alt: "The bride in a short white dress holding white roses, embraced by the groom in a black suit on a tree-lined path.",
+      },
+    ],
   },
   card: {
     eyebrow: "The card everyone talks about",

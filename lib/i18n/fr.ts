@@ -25,6 +25,22 @@ export const fr = {
     eyebrow: "Le sens du nom",
     line: "En ewé, « Madéwo » veut dire « je vais te marier ».",
     sub: "Une promesse faite bien avant la fête. Nous nous occupons du reste.",
+    photos: [
+      {
+        src: "/couples/couple-yoruba.webp",
+        width: 900,
+        height: 1200,
+        caption: "Mariage traditionnel",
+        alt: "Les mariés en dentelle blanche, elle coiffée d'un gélé, il la tient dans ses bras ; ils se regardent en souriant.",
+      },
+      {
+        src: "/couples/couple-civil.webp",
+        width: 900,
+        height: 1125,
+        caption: "Mariage civil",
+        alt: "La mariée en robe courte blanche, un bouquet de roses blanches à la main, enlacée par le marié en costume noir dans une allée arborée.",
+      },
+    ],
   },
   card: {
     eyebrow: "La carte qui fait parler",
