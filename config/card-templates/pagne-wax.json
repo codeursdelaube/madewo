@@ -1,0 +1,4 @@
+{ "key": "pagne-wax", "name": "Pagne wax", "premium": true, "tags": ["dot", "traditionnel", "wax"],
+  "background": "linear-gradient(180deg, #FFF4E8 0%, #F6E1C8 100%)",
+  "pattern": "wax", "text": "#4A1D0F", "muted": "#9A4A22", "ornament": "#C0562A", "frame": "#C0562A",
+  "photo": { "shape": "arch", "height": 0.52 }, "namesFont": "display", "namesScale": 0.9 }

@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+/*
+ * DaisyUI : thèmes intégrés désactivés (seul « madewo », mode clair, existe) et seulement les
+ * composants utilisés, pour une feuille CSS légère en 3G. Ajouter ici un composant avant
+ * de l'utiliser (noms : node_modules/daisyui/components).
+ */
+@plugin "daisyui" {
+  themes: false;
+  include:
+    properties, rootcolor, rootscrollgutter, rootscrolllock, scrollbar, svg,
+    join, radius,
+    alert, badge, button, card, checkbox, collapse, divider, dropdown, fieldset, input, label,
+    link, loading, menu, modal, progress, select, skeleton, stat, tab, table, textarea, toast, toggle;
+}
+
+/*
+ * Thème Madéwo — ambiance faire-part de luxe.
+ * Contrastes vérifiés (WCAG AA ≥ 4,5:1 pour le texte) :
+ *  - base-content #2B1A1D sur base-100 #FFFBF7 ≈ 16:1
+ *  - primary #7A0F2B / blanc ≈ 11:1
+ *  - secondary #C8102E / blanc ≈ 5,9:1 ; sur ivoire ≈ 5,6:1
+ *  - accent #C9A45C : ornements uniquement, jamais pour du texte sur ivoire (≈ 2,3:1) ;
+ *    texte sur fond accent en brun encre.
+ */
+@plugin "daisyui/theme" {
+  name: "madewo";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: #fffbf7;
+  --color-base-200: #fbefef;
+  --color-base-300: #f3dfe0;
+  --color-base-content: #2b1a1d;
+
+  --color-primary: #7a0f2b;
+  --color-primary-content: #fffbf7;
+  --color-secondary: #c8102e;
+  --color-secondary-content: #ffffff;
+  --color-accent: #c9a45c;
+  --color-accent-content: #2b1a1d;
+  --color-neutral: #2b1a1d;
+  --color-neutral-content: #fffbf7;
+
+  --color-info: #1f5f8b;
+  --color-info-content: #ffffff;
+  --color-success: #2e7d5b;
+  --color-success-content: #ffffff;
+  --color-warning: #e0a100;
+  --color-warning-content: #2b1a1d;
+  --color-error: #b3261e;
+  --color-error-content: #ffffff;
+
+  --radius-selector: 2rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
+@theme inline {
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cormorant), "Times New Roman", serif;
+  --font-script: var(--font-great-vibes), cursive;
+
+  /* Couleurs nommées utilisables hors DaisyUI (ornements, dégradés). */
+  --color-ivory: #fffbf7;
+  --color-blush: #fbefef;
+  --color-ink: #2b1a1d;
+  --color-bordeaux: #7a0f2b;
+  --color-rose: #c8102e;
+  --color-gold: #c9a45c;
+  --color-gold-soft: #e6d3a8;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+/* Filet doré décoratif : ─── ◆ ─── */
+.gold-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--color-gold);
+}
+.gold-rule::before,
+.gold-rule::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, currentColor, transparent);
+}
+
+/* Titre de section en petites capitales. */
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+/*
+ * Apparitions au scroll (composant <Reveal>) : animation CSS liée au défilement,
+ * transform + opacity uniquement, sans JavaScript. --reveal-stagger décale l'apparition
+ * des éléments d'une même rangée (cascade).
+ */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-reveal] {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--reveal-stagger, 0) * 6%) entry calc(70% + var(--reveal-stagger, 0) * 6%);
+    }
+  }
+}
+
+/* Zoom lent du hero (Ken Burns), centré sur la bague. */
+@keyframes ken-burns {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+.ken-burns {
+  transform-origin: 50% 56%;
+  transform: scale(1.02);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ken-burns {
+    animation: ken-burns 22s linear infinite alternate;
+  }
+}
+
+/*
+ * Sections sous la ligne de flottaison : le navigateur ne calcule ni le style ni la mise en
+ * page tant qu'elles ne sont pas proches de l'écran (gros gain sur Android d'entrée de gamme).
+ * « auto » mémorise ensuite la vraie hauteur.
+ */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1000px;
+}
+
+/* Évite le contenu masqué sous l'en-tête collant lors des ancres. */
+section[id] {
+  scroll-margin-top: 5rem;
+}

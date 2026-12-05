@@ -1,0 +1,4 @@
+{ "key": "eglise-lumiere", "name": "Lumière d'église", "premium": false, "tags": ["église", "religieux"],
+  "background": "radial-gradient(circle at 50% 0%, #FFFFFF 0%, #FBF6EC 60%, #F2E7D3 100%)",
+  "pattern": null, "text": "#3A2A1A", "muted": "#8A6A2F", "ornament": "#B8934A", "frame": "#D9BD7A",
+  "photo": { "shape": "arch", "height": 0.55 }, "namesFont": "script", "namesScale": 1 }

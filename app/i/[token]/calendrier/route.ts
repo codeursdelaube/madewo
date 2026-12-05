@@ -1,0 +1,61 @@
+import { loadGuestByToken } from "@/lib/guest-page";
+
+function ics(date: Date) {
+  return date
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, "");
+}
+function esc(s: string) {
+  return s.replace(/[\;,]/g, (c) => `\\${c}`).replace(/\n/g, "\\n");
+}
+
+/** Fichier .ics (toutes les cérémonies de l'invité, ou une seule avec ?ceremonie=). */
+export async function GET(
+  request: Request,
+  ctx: RouteContext<"/i/[token]/calendrier">,
+) {
+  const { token } = await ctx.params;
+  const data = await loadGuestByToken(token);
+  if (!data) return new Response("Introuvable", { status: 404 });
+  const only = new URL(request.url).searchParams.get("ceremonie");
+  const subs = data.subEvents.filter((s) => !only || s.id === only);
+  const now = ics(new Date());
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Madewo//Invitation//FR",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+  ];
+  for (const s of subs) {
+    const end = s.endsAt ?? new Date(s.startsAt.getTime() + 3 * 3600_000);
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${s.id}-${data.guest.id}@madewo`,
+      `DTSTAMP:${now}`,
+      `DTSTART:${ics(s.startsAt)}`,
+      `DTEND:${ics(end)}`,
+      `SUMMARY:${esc(`${s.name} — ${data.event.partnerOneName} & ${data.event.partnerTwoName}`)}`,
+      `LOCATION:${esc(`${s.venueName}, ${s.address}`)}`,
+      `DESCRIPTION:${esc(`Votre invitation : ${new URL(`/i/${token}`, request.url).toString()}`)}`,
+      "BEGIN:VALARM",
+      "TRIGGER:-PT3H",
+      "ACTION:DISPLAY",
+      `DESCRIPTION:${esc(s.name)}`,
+      "END:VALARM",
+      "END:VEVENT",
+    );
+  }
+  lines.push("END:VCALENDAR");
+  return new Response(lines.join("\r\n"), {
+    headers: {
+      "content-type": "text/calendar; charset=utf-8",
+      "content-disposition":
+        `attachment; filename="mariage-${data.event.partnerOneName}-${data.event.partnerTwoName}.ics"`
+          .normalize("NFD")
+          .replace(/[̀-ͯ]/g, ""),
+      "cache-control": "private, no-store",
+    },
+  });
+}

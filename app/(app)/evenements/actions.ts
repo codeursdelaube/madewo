@@ -1,0 +1,270 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { z } from "zod";
+import { PLANS, type PlanKey } from "@/config/plans";
+import {
+  MANAGERS,
+  OWNER_ONLY,
+  requireEventRole,
+  requireUser,
+} from "@/lib/auth";
+import { TIMEZONES, zonedToUtc } from "@/lib/dates";
+import { db } from "@/lib/db";
+import { SUB_EVENT_KINDS, WEDDING_TYPES } from "@/lib/events";
+import { eventSlug, guestToken, shortCode } from "@/lib/ids";
+import { getPaymentProvider } from "@/lib/payments";
+import type { PaymentMetadata } from "@/lib/payments/process";
+import { e164Schema, toE164 } from "@/lib/phone";
+
+const PAST_DATE_ERROR = "La date ne peut pas être antérieure à aujourd'hui.";
+
+export type FormState =
+  { error?: string; fieldErrors?: Record<string, string> } | undefined;
+
+const localDateTime = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Date et heure requises");
+const timezone = z.enum(TIMEZONES.map((t) => t.value) as [string, ...string[]]);
+
+const subEventSchema = z.object({
+  kind: z.enum(Object.keys(SUB_EVENT_KINDS) as [string, ...string[]]),
+  name: z.string().trim().min(2, "Nom requis").max(80),
+  startsAt: localDateTime,
+  venueName: z.string().trim().min(2, "Lieu requis").max(120),
+  address: z.string().trim().min(2, "Adresse requise").max(200),
+  mapsUrl: z
+    .union([z.literal(""), z.url("Lien de carte invalide").max(500)])
+    .optional(),
+  dressCode: z.string().trim().max(120).optional(),
+});
+
+const createEventSchema = z.object({
+  partnerOneName: z.string().trim().min(2, "Prénom requis").max(60),
+  partnerTwoName: z.string().trim().min(2, "Prénom requis").max(60),
+  city: z.string().trim().min(2, "Ville requise").max(80),
+  weddingType: z.enum(Object.keys(WEDDING_TYPES) as [string, ...string[]]),
+  timezone,
+  subEvents: z
+    .array(subEventSchema)
+    .min(1, "Ajoutez au moins une cérémonie")
+    .max(8),
+});
+
+function flatten(error: z.ZodError) {
+  const fieldErrors: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const key = issue.path.join(".");
+    if (!fieldErrors[key]) fieldErrors[key] = issue.message;
+  }
+  return { error: "Vérifiez les champs signalés.", fieldErrors };
+}
+
+export async function createEvent(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const user = await requireUser("/evenements/nouveau");
+  let raw: unknown;
+  try {
+    raw = JSON.parse(String(formData.get("payload") ?? "{}"));
+  } catch {
+    return { error: "Données invalides." };
+  }
+  const parsed = createEventSchema.safeParse(raw);
+  if (!parsed.success) return flatten(parsed.error);
+  const data = parsed.data;
+
+  const withUtc = data.subEvents.map((s) => ({
+    ...s,
+    startsAtUtc: zonedToUtc(s.startsAt, data.timezone),
+  }));
+  // Une cérémonie ne peut pas être fixée avant le moment de la création.
+  const now = Date.now();
+  const past: Record<string, string> = {};
+  withUtc.forEach((s, i) => {
+    if (s.startsAtUtc.getTime() < now)
+      past[`subEvents.${i}.startsAt`] = PAST_DATE_ERROR;
+  });
+  if (Object.keys(past).length)
+    return { error: PAST_DATE_ERROR, fieldErrors: past };
+  const subEvents = withUtc.sort(
+    (a, b) => a.startsAtUtc.getTime() - b.startsAtUtc.getTime(),
+  );
+
+  let eventId = "";
+  for (let attempt = 0; attempt < 3 && !eventId; attempt++) {
+    try {
+      const event = await db.event.create({
+        data: {
+          slug: eventSlug(data.partnerOneName, data.partnerTwoName),
+          shortCode: shortCode(8),
+          title: `${data.partnerOneName} & ${data.partnerTwoName}`,
+          partnerOneName: data.partnerOneName,
+          partnerTwoName: data.partnerTwoName,
+          city: data.city,
+          weddingType: data.weddingType,
+          timezone: data.timezone,
+          createdById: user.id,
+          members: { create: { profileId: user.id, role: "OWNER" } },
+          subEvents: {
+            create: subEvents.map((s, i) => ({
+              kind: s.kind,
+              name: s.name,
+              startsAt: s.startsAtUtc,
+              venueName: s.venueName,
+              address: s.address,
+              mapsUrl: s.mapsUrl || null,
+              dressCode: s.dressCode || null,
+              position: i,
+            })),
+          },
+        },
+        select: { id: true },
+      });
+      eventId = event.id;
+    } catch (e) {
+      // Collision (très improbable) sur slug/shortCode : on réessaie.
+      if (attempt === 2) throw e;
+    }
+  }
+  revalidatePath("/tableau-de-bord");
+  redirect(`/evenements/${eventId}`);
+}
+
+/* ── Sous-événements ─────────────────────────────────────────────────────── */
+
+export async function saveSubEvent(
+  eventId: string,
+  subEventId: string | null,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireEventRole(eventId, MANAGERS);
+  const parsed = subEventSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return flatten(parsed.error);
+  const event = await db.event.findUniqueOrThrow({
+    where: { id: eventId },
+    select: { timezone: true },
+  });
+  const s = parsed.data;
+  const startsAt = zonedToUtc(s.startsAt, event.timezone);
+  if (startsAt.getTime() < Date.now()) {
+    // En modification, on tolère une date déjà passée si elle n'a pas changé.
+    const existing = subEventId
+      ? await db.subEvent.findFirst({
+          where: { id: subEventId, eventId },
+          select: { startsAt: true },
+        })
+      : null;
+    if (!existing || existing.startsAt.getTime() !== startsAt.getTime()) {
+      return {
+        error: PAST_DATE_ERROR,
+        fieldErrors: { startsAt: PAST_DATE_ERROR },
+      };
+    }
+  }
+  const data = {
+    kind: s.kind,
+    name: s.name,
+    startsAt,
+    venueName: s.venueName,
+    address: s.address,
+    mapsUrl: s.mapsUrl || null,
+    dressCode: s.dressCode || null,
+  };
+  if (subEventId) {
+    await db.subEvent.updateMany({ where: { id: subEventId, eventId }, data });
+  } else {
+    const count = await db.subEvent.count({ where: { eventId } });
+    if (count >= 8) return { error: "8 cérémonies maximum." };
+    await db.subEvent.create({ data: { ...data, eventId, position: count } });
+  }
+  revalidatePath(`/evenements/${eventId}`);
+  redirect(`/evenements/${eventId}`);
+}
+
+export async function deleteSubEvent(eventId: string, subEventId: string) {
+  await requireEventRole(eventId, MANAGERS);
+  const count = await db.subEvent.count({ where: { eventId } });
+  if (count <= 1) return;
+  await db.subEvent.deleteMany({ where: { id: subEventId, eventId } });
+  revalidatePath(`/evenements/${eventId}`);
+}
+
+/* ── Paiement du forfait (fournisseur actif, simulé pour l'instant) ──────── */
+
+const checkoutSchema = z.object({
+  plan: z.enum(PLANS.map((p) => p.key) as [PlanKey, ...PlanKey[]]),
+  phone: e164Schema,
+});
+
+export async function startPlanCheckout(
+  eventId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { user } = await requireEventRole(eventId, OWNER_ONLY);
+  const phone =
+    toE164(
+      String(formData.get("phone") ?? ""),
+      String(formData.get("country") ?? "+228"),
+    ) ?? "";
+  const parsed = checkoutSchema.safeParse({
+    plan: formData.get("plan"),
+    phone,
+  });
+  if (!parsed.success) return flatten(parsed.error);
+
+  const event = await db.event.findUniqueOrThrow({
+    where: { id: eventId },
+    select: { plan: true, title: true },
+  });
+  const target = PLANS.find((p) => p.key === parsed.data.plan)!;
+  const current = event.plan ? PLANS.find((p) => p.key === event.plan) : null;
+  if (current && current.price >= target.price)
+    return { error: "Ce forfait est déjà actif ou inférieur au vôtre." };
+  // Montée en gamme : on ne paie que la différence.
+  const amount = target.price - (current?.price ?? 0);
+
+  const provider = getPaymentProvider();
+  const providerRef = `mdw_${guestToken()}`;
+  const metadata: PaymentMetadata = { type: "PLAN", plan: target.key };
+  await db.payment.create({
+    data: {
+      eventId,
+      kind: "PLAN",
+      provider: provider.name,
+      providerRef,
+      amount,
+      currency: "XOF",
+      metadata,
+    },
+  });
+
+  const origin = await requestOrigin();
+  const { checkoutUrl } = await provider.createCheckout({
+    providerRef,
+    amount,
+    currency: "XOF",
+    description: `Madéwo — forfait ${target.name} — ${event.title}`,
+    customerPhone: parsed.data.phone,
+    customerName: user.user_metadata?.full_name as string | undefined,
+    returnUrl: `${origin}/evenements/${eventId}/paiement/retour?ref=${encodeURIComponent(providerRef)}`,
+    notifyUrl: `${origin}/api/payments/webhook/${provider.name.toLowerCase()}`,
+  });
+  redirect(checkoutUrl);
+}
+
+async function requestOrigin() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto =
+    h.get("x-forwarded-proto") ??
+    (host?.startsWith("localhost") ? "http" : "https");
+  return host
+    ? `${proto}://${host}`
+    : (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000");
+}

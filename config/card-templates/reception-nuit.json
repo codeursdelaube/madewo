@@ -1,0 +1,4 @@
+{ "key": "reception-nuit", "name": "Nuit de réception", "premium": false, "tags": ["réception", "soirée"],
+  "background": "radial-gradient(circle at 50% 0%, #2A2624 0%, #141211 60%, #0A0909 100%)",
+  "pattern": null, "text": "#F7EBD0", "muted": "#D9BD7A", "ornament": "#C9A45C", "frame": "#C9A45C",
+  "photo": { "shape": "circle", "height": 0.5 }, "namesFont": "script", "namesScale": 1 }

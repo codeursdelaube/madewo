@@ -1,0 +1,4 @@
+{ "key": "minimal-moderne", "name": "Minimal moderne", "premium": false, "tags": ["mairie", "moderne"],
+  "background": "linear-gradient(180deg, #FFFFFF 0%, #F6F4F1 100%)",
+  "pattern": null, "text": "#111111", "muted": "#5B5B5B", "ornament": "#111111", "frame": "#111111",
+  "photo": { "shape": "rect", "height": 0.58 }, "namesFont": "display", "namesScale": 0.85 }

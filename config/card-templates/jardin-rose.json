@@ -1,0 +1,4 @@
+{ "key": "jardin-rose", "name": "Jardin de roses", "premium": true, "tags": ["réception", "romantique"],
+  "background": "linear-gradient(180deg, #FDF2F2 0%, #F7DEDF 100%)",
+  "pattern": "floral", "text": "#5E0A20", "muted": "#8E4A5A", "ornament": "#C8102E", "frame": "#C9A45C",
+  "photo": { "shape": "circle", "height": 0.5 }, "namesFont": "script", "namesScale": 1 }

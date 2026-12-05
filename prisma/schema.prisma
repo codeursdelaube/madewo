@@ -1,0 +1,424 @@
+// Madéwo — schéma de données (Prisma 7, Postgres Supabase).
+// Les tables sont en snake_case côté base ; les colonnes gardent le camelCase (à citer entre
+// guillemets dans le SQL brut, ex. "eventId").
+// Montants : entiers dans la plus petite unité de la devise (le franc CFA n'a pas de centimes).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EventStatus {
+  DRAFT
+  ACTIVE
+  FINISHED
+  ARCHIVED
+}
+
+enum MemberRole {
+  OWNER
+  CO_ORGANIZER
+  SCANNER
+}
+
+enum RsvpStatus {
+  PENDING
+  YES
+  NO
+}
+
+enum Plan {
+  ESSENTIEL
+  STANDARD
+  PREMIUM
+}
+
+enum PaymentKind {
+  PLAN
+  ADDON
+  CONTRIBUTION
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum ScanResult {
+  ADMITTED
+  ALREADY_FULL
+  WRONG_EVENT
+  NOT_ALLOWED
+  INVALID
+}
+
+/// Lié 1:1 à auth.users (clé étrangère et trigger de création dans la migration SQL).
+model Profile {
+  id        String   @id @db.Uuid
+  fullName  String   @default("")
+  phone     String?  @unique
+  email     String?
+  locale    String   @default("fr")
+  createdAt DateTime @default(now())
+
+  members EventMember[]
+
+  @@map("profiles")
+}
+
+model Event {
+  id              String      @id @default(uuid()) @db.Uuid
+  slug            String      @unique
+  /// Identifiant court (6-8 caractères) utilisé dans les QR codes.
+  shortCode       String      @unique
+  title           String
+  partnerOneName  String
+  partnerTwoName  String
+  city            String?
+  weddingType     String?
+  status          EventStatus @default(DRAFT)
+  plan            Plan?
+  guestLimit      Int         @default(0)
+  aiQuota         Int         @default(0)
+  /// Incrémenter révoque tous les QR de l'événement.
+  qrSecretVersion Int         @default(1)
+  /// Case « Activer la cagnotte ».
+  potEnabled      Boolean     @default(false)
+  rsvpDeadline    DateTime?
+  locale          String      @default("fr")
+  timezone        String      @default("Africa/Lome")
+  createdById     String      @db.Uuid
+  activatedAt     DateTime?
+  archivedAt      DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  subEvents   SubEvent[]
+  members     EventMember[]
+  guests      Guest[]
+  cards       Card[]
+  pot         Pot?
+  payments    Payment[]
+  tables      SeatingTable[]
+  budgetItems BudgetItem[]
+  tasks       ChecklistTask[]
+  vendors     Vendor[]
+  wishes      Wish[]
+  photos      AlbumPhoto[]
+
+  @@index([createdById])
+  @@index([status])
+  @@map("events")
+}
+
+/// Dot, mairie, église, réception…
+model SubEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  eventId   String   @db.Uuid
+  /// TRADITIONAL | CIVIL | RELIGIOUS | RECEPTION | OTHER
+  kind      String
+  name      String
+  startsAt  DateTime
+  endsAt    DateTime?
+  venueName String
+  address   String
+  mapsUrl   String?
+  dressCode String?
+  capacity  Int?
+  position  Int      @default(0)
+
+  event  Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  access GuestAccess[]
+  scans  Scan[]
+
+  @@index([eventId, position])
+  @@map("sub_events")
+}
+
+model EventMember {
+  eventId     String     @db.Uuid
+  profileId   String     @db.Uuid
+  role        MemberRole
+  /// Pour les agents de scan : sous-événements attribués.
+  subEventIds String[]   @db.Uuid
+  createdAt   DateTime   @default(now())
+
+  event   Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, profileId])
+  @@index([profileId])
+  @@map("event_members")
+}
+
+model Guest {
+  id          String     @id @default(uuid()) @db.Uuid
+  eventId     String     @db.Uuid
+  /// Identifiant court unique dans l'événement, utilisé dans le QR.
+  shortCode   String
+  name        String
+  /// Format E.164 (+228…).
+  phone       String?
+  category    String?
+  seats       Int        @default(1)
+  /// Lien /i/<token> : 128 bits aléatoires minimum (22+ caractères base64url).
+  token       String     @unique
+  rsvp        RsvpStatus @default(PENDING)
+  rsvpSeats   Int?
+  rsvpMessage String?
+  respondedAt DateTime?
+  dietary     String?
+  notes       String?
+  invitedAt   DateTime?
+  tableId     String?    @db.Uuid
+  createdAt   DateTime   @default(now())
+
+  event  Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  table  SeatingTable? @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  access GuestAccess[]
+  scans  Scan[]
+  wishes Wish[]
+  photos AlbumPhoto[]
+
+  @@unique([eventId, phone])
+  @@unique([eventId, shortCode])
+  @@index([eventId, rsvp])
+  @@index([tableId])
+  @@map("guests")
+}
+
+/// À quels sous-événements l'invité a droit.
+model GuestAccess {
+  guestId    String @db.Uuid
+  subEventId String @db.Uuid
+
+  guest    Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  subEvent SubEvent @relation(fields: [subEventId], references: [id], onDelete: Cascade)
+
+  @@id([guestId, subEventId])
+  @@index([subEventId])
+  @@map("guest_access")
+}
+
+model Scan {
+  id         String     @id @default(uuid()) @db.Uuid
+  guestId    String?    @db.Uuid
+  subEventId String     @db.Uuid
+  scannedBy  String     @db.Uuid
+  result     ScanResult
+  seatsIn    Int        @default(0)
+  /// Heure du téléphone (le scan peut avoir eu lieu hors ligne).
+  scannedAt  DateTime
+  syncedAt   DateTime   @default(now())
+  deviceId   String
+  /// Identifiant généré sur l'appareil : rend la synchronisation idempotente.
+  clientId   String     @unique
+  /// Même invité admis sur deux appareils hors ligne : signalé, jamais bloqué.
+  conflict   Boolean    @default(false)
+
+  guest    Guest?   @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  subEvent SubEvent @relation(fields: [subEventId], references: [id], onDelete: Cascade)
+
+  @@index([subEventId, guestId])
+  @@index([subEventId, scannedAt])
+  @@map("scans")
+}
+
+model Card {
+  id          String   @id @default(uuid()) @db.Uuid
+  eventId     String   @db.Uuid
+  subEventId  String?  @db.Uuid
+  templateKey String
+  /// COUPLE | SEPARATE | NO_AI
+  photoMode   String
+  culture     String?
+  portraitUrl String?
+  /// Noms, date, heure, phrase.
+  texts       Json
+  /// URLs (chemins de stockage) des exports.
+  renders     Json     @default("{}")
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  event       Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  generations AiGeneration[]
+
+  @@index([eventId])
+  @@map("cards")
+}
+
+model AiGeneration {
+  id          String   @id @default(uuid()) @db.Uuid
+  cardId      String   @db.Uuid
+  model       String
+  prompt      String
+  /// QUEUED | RUNNING | DONE | FAILED
+  status      String   @default("QUEUED")
+  outputUrl   String?
+  error       String?
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now())
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([cardId, createdAt])
+  @@map("ai_generations")
+}
+
+/// Cagnotte, une par événement si activée.
+model Pot {
+  id           String  @id @default(uuid()) @db.Uuid
+  eventId      String  @unique @db.Uuid
+  title        String
+  goalAmount   Int?
+  minAmount    Int     @default(500)
+  currency     String  @default("XOF")
+  showNames    Boolean @default(true)
+  showAmounts  Boolean @default(false)
+  thankYouText String?
+
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  contributions Contribution[]
+
+  @@map("pots")
+}
+
+model Contribution {
+  id          String   @id @default(uuid()) @db.Uuid
+  potId       String   @db.Uuid
+  guestId     String?  @db.Uuid
+  displayName String?
+  anonymous   Boolean  @default(false)
+  amount      Int
+  message     String?
+  paymentId   String   @unique @db.Uuid
+  createdAt   DateTime @default(now())
+
+  pot     Pot     @relation(fields: [potId], references: [id], onDelete: Cascade)
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  @@index([potId, createdAt])
+  @@map("contributions")
+}
+
+model Payment {
+  id          String        @id @default(uuid()) @db.Uuid
+  eventId     String        @db.Uuid
+  kind        PaymentKind
+  /// CINETPAY | FEDAPAY | PAYDUNYA…
+  provider    String
+  providerRef String        @unique
+  amount      Int
+  fee         Int           @default(0)
+  currency    String
+  status      PaymentStatus @default(PENDING)
+  /// Ce qui est acheté (forfait, option…), pour activer après le webhook.
+  metadata    Json?
+  raw         Json?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  event        Event         @relation(fields: [eventId], references: [id])
+  contribution Contribution?
+
+  @@index([eventId, kind, status])
+  @@map("payments")
+}
+
+model SeatingTable {
+  id       String @id @default(uuid()) @db.Uuid
+  eventId  String @db.Uuid
+  name     String
+  capacity Int
+  /// ROUND | RECT
+  shape    String @default("ROUND")
+
+  event  Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guests Guest[]
+
+  @@index([eventId])
+  @@map("seating_tables")
+}
+
+model BudgetItem {
+  id       String  @id @default(uuid()) @db.Uuid
+  eventId  String  @db.Uuid
+  label    String
+  planned  Int
+  spent    Int     @default(0)
+  vendorId String? @db.Uuid
+
+  event  Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  vendor Vendor? @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+  @@map("budget_items")
+}
+
+model ChecklistTask {
+  id            String  @id @default(uuid()) @db.Uuid
+  eventId       String  @db.Uuid
+  label         String
+  /// Jours par rapport à la date du mariage (-180 … +7).
+  dueOffsetDays Int
+  done          Boolean @default(false)
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, dueOffsetDays])
+  @@map("checklist_tasks")
+}
+
+model Vendor {
+  id          String  @id @default(uuid()) @db.Uuid
+  eventId     String  @db.Uuid
+  kind        String
+  name        String
+  phone       String?
+  deposit     Int     @default(0)
+  total       Int     @default(0)
+  contractUrl String?
+
+  event       Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  budgetItems BudgetItem[]
+
+  @@index([eventId])
+  @@map("vendors")
+}
+
+model Wish {
+  id        String   @id @default(uuid()) @db.Uuid
+  eventId   String   @db.Uuid
+  guestId   String?  @db.Uuid
+  text      String
+  approved  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  event Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guest Guest? @relation(fields: [guestId], references: [id], onDelete: SetNull)
+
+  @@index([eventId, createdAt])
+  @@map("wishes")
+}
+
+model AlbumPhoto {
+  id        String   @id @default(uuid()) @db.Uuid
+  eventId   String   @db.Uuid
+  guestId   String?  @db.Uuid
+  /// Chemin dans le bucket privé « album ».
+  url       String
+  createdAt DateTime @default(now())
+
+  event Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guest Guest? @relation(fields: [guestId], references: [id], onDelete: SetNull)
+
+  @@index([eventId, createdAt])
+  @@map("album_photos")
+}

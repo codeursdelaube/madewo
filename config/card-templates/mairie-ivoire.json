@@ -1,0 +1,4 @@
+{ "key": "mairie-ivoire", "name": "Mairie ivoire", "premium": false, "tags": ["mairie", "classique"],
+  "background": "linear-gradient(180deg, #FFFBF7 0%, #F7EFE6 100%)",
+  "pattern": null, "text": "#2B1A1D", "muted": "#6B4E3D", "ornament": "#B8934A", "frame": "#C9A45C",
+  "photo": { "shape": "rounded", "height": 0.55 }, "namesFont": "script", "namesScale": 1 }

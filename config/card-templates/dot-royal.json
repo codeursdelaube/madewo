@@ -1,0 +1,4 @@
+{ "key": "dot-royal", "name": "Dot royale", "premium": false, "tags": ["dot", "traditionnel"],
+  "background": "radial-gradient(circle at 50% 0%, #8E1434 0%, #5E0A20 55%, #3E0615 100%)",
+  "pattern": null, "text": "#FFF7EE", "muted": "#F1DEB0", "ornament": "#C9A45C", "frame": "#C9A45C",
+  "photo": { "shape": "arch", "height": 0.54 }, "namesFont": "script", "namesScale": 1 }

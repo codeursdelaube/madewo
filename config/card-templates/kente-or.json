@@ -1,0 +1,4 @@
+{ "key": "kente-or", "name": "Kente d'or", "premium": true, "tags": ["dot", "traditionnel", "kente"],
+  "background": "linear-gradient(180deg, #2B1A12 0%, #1A100B 100%)",
+  "pattern": "kente", "text": "#FFF3D6", "muted": "#E9C46A", "ornament": "#E9C46A", "frame": "#E9C46A",
+  "photo": { "shape": "rounded", "height": 0.52 }, "namesFont": "display", "namesScale": 0.9 }
