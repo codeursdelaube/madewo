@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { EventTabs } from "@/components/events/EventTabs";
+import { FEATURES } from "@/config/features";
 import { MANAGERS, requireEventRole } from "@/lib/auth";
 import { db } from "@/lib/db";
 
@@ -46,12 +47,7 @@ async function EventShell({
           {event.title}
         </h1>
       </header>
-      {manager ? (
-        <EventTabs
-          eventId={id}
-          showPot={event.potEnabled || event.plan !== "ESSENTIEL"}
-        />
-      ) : null}
+      {manager ? <EventTabs eventId={id} showPot={FEATURES.pot} /> : null}
       <div className="mt-6">{children}</div>
     </div>
   );

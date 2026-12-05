@@ -158,6 +158,23 @@ export function Scanner({
     }
   }, [subEventId]);
 
+  // Le service worker garde ce document : la page se rouvre même sans réseau le jour J.
+  // (Au tout premier passage, on attend qu'il contrôle la page.)
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const sw = navigator.serviceWorker;
+    const warm = () => {
+      if (navigator.onLine)
+        fetch(window.location.pathname, {
+          headers: { accept: "text/html" },
+          credentials: "same-origin",
+        }).catch(() => {});
+    };
+    if (sw.controller) warm();
+    else sw.addEventListener("controllerchange", warm, { once: true });
+    return () => sw.removeEventListener("controllerchange", warm);
+  }, []);
+
   // Chargement : manifeste local, puis préparation automatique si en ligne.
   useEffect(() => {
     let cancelled = false;

@@ -1,9 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
+import { FEATURES } from "@/config/features";
 import { db } from "@/lib/db";
 import { loadGuestByToken } from "@/lib/guest-page";
+import { guestToken } from "@/lib/ids";
+import { getPaymentProvider } from "@/lib/payments";
+import type { PaymentMetadata } from "@/lib/payments/process";
+import { e164Schema, toE164 } from "@/lib/phone";
+import { requestOrigin } from "@/lib/request";
 
 export type RsvpState = { error?: string; ok?: boolean } | undefined;
 
@@ -45,4 +52,89 @@ export async function submitRsvp(
   });
   revalidatePath(`/i/${token}`);
   return { ok: true };
+}
+
+export type ContributionState = { error?: string } | undefined;
+
+const contributionSchema = z.object({
+  amount: z.coerce.number().int().max(5_000_000, "Montant trop élevé"),
+  displayName: z.string().trim().max(60).optional(),
+  anonymous: z.boolean(),
+  message: z.string().trim().max(300).optional(),
+});
+
+/** Contribution à la cagnotte : paiement mobile money, crédité UNIQUEMENT par le webhook. */
+export async function startContribution(
+  token: string,
+  _prev: ContributionState,
+  formData: FormData,
+): Promise<ContributionState> {
+  const data = await loadGuestByToken(token);
+  if (!data) return { error: "Ce lien n'est plus valide." };
+  const { guest, event } = data;
+  const pot =
+    FEATURES.pot && event.potEnabled
+      ? await db.pot.findUnique({ where: { eventId: event.id } })
+      : null;
+  if (!pot) return { error: "La cagnotte n'est pas ouverte." };
+
+  const raw = String(
+    formData.get("amount") === "custom"
+      ? formData.get("customAmount")
+      : formData.get("amount"),
+  );
+  const parsed = contributionSchema.safeParse({
+    amount: raw.replace(/\s/g, ""),
+    displayName: formData.get("displayName") || undefined,
+    anonymous: formData.get("anonymous") === "on",
+    message: formData.get("message") || undefined,
+  });
+  if (!parsed.success)
+    return { error: parsed.error.issues[0]?.message ?? "Montant invalide." };
+  const { amount, anonymous, message } = parsed.data;
+  if (amount < pot.minAmount)
+    return { error: `Montant minimum : ${pot.minAmount} FCFA.` };
+  const phone =
+    toE164(
+      String(formData.get("phone") ?? ""),
+      String(formData.get("country") ?? "+228"),
+    ) ?? "";
+  if (!e164Schema.safeParse(phone).success)
+    return { error: "Numéro mobile money invalide." };
+
+  const provider = getPaymentProvider();
+  const providerRef = `mdw_pot_${guestToken()}`;
+  const returnPath = `/i/${token}/cagnotte/merci?ref=${encodeURIComponent(providerRef)}`;
+  const metadata: PaymentMetadata & { returnPath: string } = {
+    type: "CONTRIBUTION",
+    potId: pot.id,
+    guestId: guest.id,
+    displayName: parsed.data.displayName || guest.name,
+    anonymous,
+    message: message ?? null,
+    returnPath,
+  };
+  await db.payment.create({
+    data: {
+      eventId: event.id,
+      kind: "CONTRIBUTION",
+      provider: provider.name,
+      providerRef,
+      amount,
+      currency: "XOF",
+      metadata,
+    },
+  });
+  const origin = await requestOrigin();
+  const { checkoutUrl } = await provider.createCheckout({
+    providerRef,
+    amount,
+    currency: "XOF",
+    description: `Cagnotte — ${event.partnerOneName} & ${event.partnerTwoName}`,
+    customerPhone: phone,
+    customerName: guest.name,
+    returnUrl: `${origin}${returnPath}`,
+    notifyUrl: `${origin}/api/payments/webhook/${provider.name.toLowerCase()}`,
+  });
+  redirect(checkoutUrl);
 }

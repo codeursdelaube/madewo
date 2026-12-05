@@ -13,7 +13,12 @@ import { defaultCardStyle } from "@/lib/card-style";
 import { formatDate, formatTime } from "@/lib/dates";
 import { loadGuestByToken } from "@/lib/guest-page";
 import { guestQrValue, qrSvg } from "@/lib/qr/server";
-import { submitRsvp } from "./actions";
+import { FEATURES } from "@/config/features";
+import { ContributeForm } from "@/components/pot/ContributeForm";
+import { formatXof, POT_COMMISSION_RATE } from "@/config/plans";
+import { db } from "@/lib/db";
+import { isMockPayments } from "@/lib/payments";
+import { submitRsvp, startContribution } from "./actions";
 
 export async function generateMetadata({
   params,
@@ -71,6 +76,25 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
   const first = subEvents[0];
   const tz = event.timezone;
   const card = event.cards[0] ?? null;
+  const pot =
+    FEATURES.pot && event.potEnabled
+      ? await db.pot.findUnique({ where: { eventId: event.id } })
+      : null;
+  const potStats = pot
+    ? await db.contribution.aggregate({
+        where: { potId: pot.id },
+        _sum: { amount: true },
+        _count: { _all: true },
+      })
+    : null;
+  const potRecent = pot?.showNames
+    ? await db.contribution.findMany({
+        where: { potId: pot.id, anonymous: false },
+        orderBy: { createdAt: "desc" },
+        take: 8,
+        select: { id: true, displayName: true, amount: true },
+      })
+    : [];
   const portrait = card?.portraitUrl
     ? await signedUrl("cartes", card.portraitUrl, 6 * 3600)
     : null;
@@ -198,6 +222,55 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
           </p>
         ) : null}
       </section>
+
+      {pot ? (
+        <section
+          aria-labelledby="cagnotte"
+          className="mt-10 rounded-box border border-base-300 bg-base-100 p-5"
+        >
+          <h2
+            id="cagnotte"
+            className="text-center font-display text-2xl font-semibold"
+          >
+            {pot.title}
+          </h2>
+          {pot.showAmounts && potStats ? (
+            <div className="mt-2 text-center text-sm text-base-content/75">
+              {formatXof(potStats._sum.amount ?? 0)} réunis ·{" "}
+              {potStats._count._all} participation(s)
+              {pot.goalAmount ? (
+                <progress
+                  className="progress progress-secondary mt-2 w-full"
+                  value={Math.min(potStats._sum.amount ?? 0, pot.goalAmount)}
+                  max={pot.goalAmount}
+                  aria-label="Progression"
+                />
+              ) : null}
+            </div>
+          ) : null}
+          {potRecent.length ? (
+            <p className="mt-2 text-center text-xs text-base-content/70">
+              Merci à{" "}
+              {potRecent
+                .map((c) =>
+                  pot.showAmounts
+                    ? `${c.displayName} (${formatXof(c.amount)})`
+                    : c.displayName,
+                )
+                .join(", ")}
+            </p>
+          ) : null}
+          <div className="mt-4">
+            <ContributeForm
+              action={startContribution.bind(null, token)}
+              minAmount={pot.minAmount}
+              commissionRate={POT_COMMISSION_RATE}
+              defaultName={guest.name}
+              simulated={isMockPayments()}
+            />
+          </div>
+        </section>
+      ) : null}
 
       {qr ? (
         <section

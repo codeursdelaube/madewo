@@ -41,6 +41,8 @@ enum PaymentKind {
   PLAN
   ADDON
   CONTRIBUTION
+  /// Versement de la cagnotte aux mariés (sortant).
+  PAYOUT
 }
 
 enum PaymentStatus {

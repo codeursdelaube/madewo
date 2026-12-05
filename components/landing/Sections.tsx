@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FEATURES, SOON } from "@/config/features";
 import QRCode from "qrcode";
 import { Counter } from "@/components/motion/Counter";
 import { Reveal } from "@/components/motion/Reveal";
@@ -306,6 +307,11 @@ export function Features({ t }: { t: Dictionary["features"] }) {
                 </span>
                 <h3 className="font-display mt-5 text-2xl font-semibold">
                   {f.title}
+                  {f.key === "pot" && !FEATURES.pot ? (
+                    <span className="badge badge-accent badge-sm ml-2 align-middle font-sans">
+                      {SOON}
+                    </span>
+                  ) : null}
                 </h3>
                 <p className="mt-2 leading-relaxed text-base-content/75">
                   {f.text}
@@ -388,7 +394,12 @@ export function Pricing({
                       <span className="text-accent" aria-hidden="true">
                         ◆
                       </span>
-                      <span className="text-base-content/85">{f}</span>
+                      <span className="text-base-content/85">
+                        {f}
+                        {/cagnotte/i.test(f) && !FEATURES.pot
+                          ? ` (${SOON})`
+                          : ""}
+                      </span>
                     </li>
                   ))}
                 </ul>

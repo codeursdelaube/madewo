@@ -10,6 +10,7 @@ export const UNLIMITED_GUESTS = 100_000;
 export type PaymentMetadata =
   | { type: "PLAN"; plan: PlanKey }
   | { type: "ADDON"; addon: string }
+  | { type: "PAYOUT"; phone: string; requestedBy: string }
   | {
       type: "CONTRIBUTION";
       potId: string;

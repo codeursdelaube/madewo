@@ -42,6 +42,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
                 <Link href="/evenements/nouveau">Nouveau mariage</Link>
               </li>
               <li>
+                <Link href="/scanner">Scanner les invités (jour J)</Link>
+              </li>
+              <li>
                 <InstallButton className="justify-start" />
               </li>
               <li>

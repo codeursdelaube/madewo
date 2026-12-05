@@ -2,9 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import { z } from "zod";
-import { PLANS, type PlanKey } from "@/config/plans";
+import { FEATURES } from "@/config/features";
+import { ADDONS, PLANS, type PlanKey } from "@/config/plans";
 import {
   MANAGERS,
   OWNER_ONLY,
@@ -18,6 +18,7 @@ import { eventSlug, guestToken, shortCode } from "@/lib/ids";
 import { getPaymentProvider } from "@/lib/payments";
 import type { PaymentMetadata } from "@/lib/payments/process";
 import { e164Schema, toE164 } from "@/lib/phone";
+import { requestOrigin } from "@/lib/request";
 
 const PAST_DATE_ERROR = "La date ne peut pas être antérieure à aujourd'hui.";
 
@@ -258,13 +259,63 @@ export async function startPlanCheckout(
   redirect(checkoutUrl);
 }
 
-async function requestOrigin() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto =
-    h.get("x-forwarded-proto") ??
-    (host?.startsWith("localhost") ? "http" : "https");
-  return host
-    ? `${proto}://${host}`
-    : (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000");
+/* ── Options à l'unité (cagnotte Essentiel, générations IA, invités) ─────── */
+
+const ADDON_KEYS = ADDONS.map((a) => a.key) as [string, ...string[]];
+
+export async function startAddonCheckout(
+  eventId: string,
+  addonKey: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { user } = await requireEventRole(eventId, OWNER_ONLY);
+  const key = z.enum(ADDON_KEYS).safeParse(addonKey);
+  const phone =
+    toE164(
+      String(formData.get("phone") ?? ""),
+      String(formData.get("country") ?? "+228"),
+    ) ?? "";
+  if (!key.success) return { error: "Option inconnue." };
+  if (key.data === "POT_ESSENTIEL" && !FEATURES.pot)
+    return { error: "La cagnotte sera bientôt disponible." };
+  if (!e164Schema.safeParse(phone).success)
+    return {
+      error: "Numéro invalide.",
+      fieldErrors: { phone: "Numéro invalide" },
+    };
+  const addon = ADDONS.find((a) => a.key === key.data)!;
+  const event = await db.event.findUniqueOrThrow({
+    where: { id: eventId },
+    select: { title: true, status: true },
+  });
+  if (event.status !== "ACTIVE")
+    return { error: "Activez d'abord un forfait." };
+
+  const provider = getPaymentProvider();
+  const providerRef = `mdw_${guestToken()}`;
+  const metadata: PaymentMetadata = { type: "ADDON", addon: addon.key };
+  await db.payment.create({
+    data: {
+      eventId,
+      kind: "ADDON",
+      provider: provider.name,
+      providerRef,
+      amount: addon.price,
+      currency: "XOF",
+      metadata,
+    },
+  });
+  const origin = await requestOrigin();
+  const { checkoutUrl } = await provider.createCheckout({
+    providerRef,
+    amount: addon.price,
+    currency: "XOF",
+    description: `Madéwo — ${addon.label} — ${event.title}`,
+    customerPhone: phone,
+    customerName: user.user_metadata?.full_name as string | undefined,
+    returnUrl: `${origin}/evenements/${eventId}/paiement/retour?ref=${encodeURIComponent(providerRef)}`,
+    notifyUrl: `${origin}/api/payments/webhook/${provider.name.toLowerCase()}`,
+  });
+  redirect(checkoutUrl);
 }
