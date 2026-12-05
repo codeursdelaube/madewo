@@ -16,6 +16,8 @@ import {
  * SASPAY_WEBHOOK_SECRET=e2e-webhook-secret.
  */
 test.skip(!process.env.E2E_SASPAY, "E2E_SASPAY=1 pour tester SasPay en réel");
+// Appels réels à SasPay : plus lent que les autres parcours.
+test.setTimeout(420_000);
 
 const API = process.env.SASPAY_API_URL ?? "https://api.saspay.me/api/v1";
 
@@ -52,6 +54,23 @@ test("SasPay : session réelle, annulation constatée, webhook falsifié refusé
   );
   expect(payment).toMatchObject({ provider: "SASPAY", status: "PENDING" });
   expect(payment.externalId).toBeTruthy();
+  const firstCheckout = page.url();
+
+  // Idempotence : un second « Payer » pour le même achat renvoie vers la même session.
+  await page.goto(`/evenements/${eventId}/paiement`);
+  await page.getByText("Premium", { exact: true }).click();
+  await page.getByLabel("Numéro").fill("90 12 34 56");
+  await page.getByRole("button", { name: /^Payer/ }).click();
+  await page.waitForURL(/checkout\.saspay\.me/, { timeout: 60_000 });
+  expect(page.url()).toBe(firstCheckout);
+  expect(
+    (
+      await sql<{ n: string }>(
+        'select count(*)::text as n from payments where "eventId" = $1',
+        [eventId],
+      )
+    )[0].n,
+  ).toBe("1");
 
   // Retour du client sans paiement : rien n'est activé.
   await page.goto(

@@ -16,7 +16,7 @@ import { db } from "@/lib/db";
 import { SUB_EVENT_KINDS, WEDDING_TYPES } from "@/lib/events";
 import { eventSlug, guestToken, shortCode } from "@/lib/ids";
 import { getPaymentProvider } from "@/lib/payments";
-import type { PaymentMetadata } from "@/lib/payments/process";
+import { openCheckout, type PaymentMetadata } from "@/lib/payments/process";
 import { e164Schema, toE164 } from "@/lib/phone";
 import { requestOrigin } from "@/lib/request";
 
@@ -233,32 +233,29 @@ export async function startPlanCheckout(
   const provider = getPaymentProvider();
   const providerRef = `mdw_${guestToken()}`;
   const metadata: PaymentMetadata = { type: "PLAN", plan: target.key };
-  await db.payment.create({
-    data: {
+  const origin = await requestOrigin();
+  const checkoutUrl = await openCheckout({
+    provider,
+    lockKey: `checkout:${eventId}`,
+    sameAs: {
       eventId,
       kind: "PLAN",
-      provider: provider.name,
-      providerRef,
+      amount,
+      metadata: { path: ["plan"], equals: target.key },
+    },
+    payment: { eventId, kind: "PLAN", amount, currency: "XOF", metadata },
+    providerRef,
+    checkout: {
       amount,
       currency: "XOF",
-      metadata,
+      description: `Madéwo — forfait ${target.name} — ${event.title}`,
+      customerPhone: parsed.data.phone,
+      customerName: user.user_metadata?.full_name as string | undefined,
+      customerEmail: user.email,
+      returnUrl: `${origin}/evenements/${eventId}/paiement/retour?ref=${encodeURIComponent(providerRef)}`,
+      notifyUrl: `${origin}/api/payments/webhook/${provider.name.toLowerCase()}`,
     },
   });
-
-  const origin = await requestOrigin();
-  const { checkoutUrl, externalId } = await provider.createCheckout({
-    providerRef,
-    amount,
-    currency: "XOF",
-    description: `Madéwo — forfait ${target.name} — ${event.title}`,
-    customerPhone: parsed.data.phone,
-    customerName: user.user_metadata?.full_name as string | undefined,
-    customerEmail: user.email,
-    returnUrl: `${origin}/evenements/${eventId}/paiement/retour?ref=${encodeURIComponent(providerRef)}`,
-    notifyUrl: `${origin}/api/payments/webhook/${provider.name.toLowerCase()}`,
-  });
-  if (externalId)
-    await db.payment.update({ where: { providerRef }, data: { externalId } });
   redirect(checkoutUrl);
 }
 
@@ -298,30 +295,34 @@ export async function startAddonCheckout(
   const provider = getPaymentProvider();
   const providerRef = `mdw_${guestToken()}`;
   const metadata: PaymentMetadata = { type: "ADDON", addon: addon.key };
-  await db.payment.create({
-    data: {
+  const origin = await requestOrigin();
+  const checkoutUrl = await openCheckout({
+    provider,
+    lockKey: `checkout:${eventId}`,
+    sameAs: {
       eventId,
       kind: "ADDON",
-      provider: provider.name,
-      providerRef,
+      amount: addon.price,
+      metadata: { path: ["addon"], equals: addon.key },
+    },
+    payment: {
+      eventId,
+      kind: "ADDON",
       amount: addon.price,
       currency: "XOF",
       metadata,
     },
-  });
-  const origin = await requestOrigin();
-  const { checkoutUrl, externalId } = await provider.createCheckout({
     providerRef,
-    amount: addon.price,
-    currency: "XOF",
-    description: `Madéwo — ${addon.label} — ${event.title}`,
-    customerPhone: phone,
-    customerName: user.user_metadata?.full_name as string | undefined,
-    customerEmail: user.email,
-    returnUrl: `${origin}/evenements/${eventId}/paiement/retour?ref=${encodeURIComponent(providerRef)}`,
-    notifyUrl: `${origin}/api/payments/webhook/${provider.name.toLowerCase()}`,
+    checkout: {
+      amount: addon.price,
+      currency: "XOF",
+      description: `Madéwo — ${addon.label} — ${event.title}`,
+      customerPhone: phone,
+      customerName: user.user_metadata?.full_name as string | undefined,
+      customerEmail: user.email,
+      returnUrl: `${origin}/evenements/${eventId}/paiement/retour?ref=${encodeURIComponent(providerRef)}`,
+      notifyUrl: `${origin}/api/payments/webhook/${provider.name.toLowerCase()}`,
+    },
   });
-  if (externalId)
-    await db.payment.update({ where: { providerRef }, data: { externalId } });
   redirect(checkoutUrl);
 }

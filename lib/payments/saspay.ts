@@ -109,6 +109,41 @@ async function sessionStatus(externalId: string) {
   );
 }
 
+type SessionDetail = {
+  id: string;
+  amount: string;
+  currency: string;
+  status: string;
+};
+
+/**
+ * Statut qui fait foi, relu chez SasPay. Un paiement n'est « réussi » que si la session payée
+ * porte EXACTEMENT le montant et la devise que nous avions demandés ; sinon il reste en attente
+ * (examen manuel), jamais activé.
+ */
+async function settledStatus(
+  externalId: string,
+  expected: { amount: number; currency: string },
+): Promise<{ status: ProviderStatus; session: SessionStatus }> {
+  const session = await sessionStatus(externalId);
+  const status = toStatus(session);
+  if (status !== "SUCCESS") return { status, session };
+  const detail = await call<SessionDetail>(
+    `/checkout-sessions/${encodeURIComponent(externalId)}/`,
+  );
+  const paid = Math.round(Number.parseFloat(detail.amount) * 100);
+  if (
+    paid !== expected.amount * 100 ||
+    detail.currency.toUpperCase() !== expected.currency.toUpperCase()
+  ) {
+    console.error(
+      `[SasPay] session ${externalId} payée mais montant/devise inattendus : laissée en attente`,
+    );
+    return { status: "PENDING", session };
+  }
+  return { status, session };
+}
+
 function verifySignature(
   rawBody: string,
   signature: string,
@@ -179,20 +214,24 @@ export const saspayProvider: PaymentProvider = {
         externalId: { not: null },
         createdAt: { gte: new Date(Date.now() - RECONCILE_WINDOW_MS) },
       },
-      select: { providerRef: true, externalId: true },
+      select: {
+        providerRef: true,
+        externalId: true,
+        amount: true,
+        currency: true,
+      },
       orderBy: { createdAt: "desc" },
       take: 30,
     });
     const events: WebhookEvent[] = [];
     for (const p of pending) {
       try {
-        const s = await sessionStatus(p.externalId!);
-        const status = toStatus(s);
+        const { status, session } = await settledStatus(p.externalId!, p);
         if (status !== "PENDING")
           events.push({
             providerRef: p.providerRef,
             status,
-            raw: { event: eventName, session: s },
+            raw: { event: eventName, session },
           });
       } catch {
         // Une session illisible n'empêche pas de traiter les autres.
@@ -204,10 +243,10 @@ export const saspayProvider: PaymentProvider = {
   async getStatus(providerRef: string) {
     const payment = await db.payment.findUnique({
       where: { providerRef },
-      select: { externalId: true },
+      select: { externalId: true, amount: true, currency: true },
     });
     if (!payment?.externalId) return "PENDING";
-    return toStatus(await sessionStatus(payment.externalId));
+    return (await settledStatus(payment.externalId, payment)).status;
   },
 
   async requestPayout() {

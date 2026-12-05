@@ -2,7 +2,9 @@ import "server-only";
 
 import { PLANS, type PlanKey } from "@/config/plans";
 import { db } from "@/lib/db";
-import { getProviderByName } from "./index";
+import type { Prisma } from "@/lib/generated/prisma/client";
+import { getProviderByName, type PaymentProvider } from "./index";
+import type { CheckoutInput } from "./types";
 import type { WebhookEvent } from "./types";
 
 /** Délais de transaction : le défaut de Prisma (5 s) est trop court sur un réseau lent. */
@@ -133,4 +135,58 @@ export async function reconcilePayment(providerRef: string) {
     status,
     raw: { source: "status_check" },
   });
+}
+
+/** Une session de paiement non réglée est réutilisée pendant ce délai (anti double paiement). */
+const REUSE_WINDOW_MS = 30 * 60_000;
+
+/**
+ * Crée (ou réutilise) une session de paiement et renvoie l'URL où envoyer le client.
+ * Idempotence : sous verrou par clé (double clic, deux onglets), une session encore en attente
+ * pour le même achat est réutilisée au lieu d'en ouvrir une seconde qui pourrait être payée
+ * en double.
+ */
+export async function openCheckout(params: {
+  provider: PaymentProvider;
+  lockKey: string;
+  /** Même achat : événement, type, montant, contenu (forfait, option, invité…). */
+  sameAs: Prisma.PaymentWhereInput;
+  payment: Omit<Prisma.PaymentUncheckedCreateInput, "provider" | "providerRef">;
+  providerRef: string;
+  checkout: Omit<CheckoutInput, "providerRef">;
+}) {
+  const { provider, providerRef } = params;
+  return db.$transaction(
+    async (tx) => {
+      await tx.$queryRaw`select pg_advisory_xact_lock(hashtext(${params.lockKey}))::text as locked`;
+      const existing = await tx.payment.findFirst({
+        where: {
+          ...params.sameAs,
+          provider: provider.name,
+          status: "PENDING",
+          externalId: { not: null },
+          createdAt: { gte: new Date(Date.now() - REUSE_WINDOW_MS) },
+        },
+        orderBy: { createdAt: "desc" },
+        select: { raw: true },
+      });
+      const reuse = (existing?.raw as { checkoutUrl?: string } | null)
+        ?.checkoutUrl;
+      if (reuse) return reuse;
+
+      await tx.payment.create({
+        data: { ...params.payment, provider: provider.name, providerRef },
+      });
+      const { checkoutUrl, externalId } = await provider.createCheckout({
+        ...params.checkout,
+        providerRef,
+      });
+      await tx.payment.update({
+        where: { providerRef },
+        data: { externalId: externalId ?? null, raw: { checkoutUrl } },
+      });
+      return checkoutUrl;
+    },
+    { maxWait: 15_000, timeout: 40_000 },
+  );
 }

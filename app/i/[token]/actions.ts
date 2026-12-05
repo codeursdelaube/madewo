@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { loadGuestByToken } from "@/lib/guest-page";
 import { guestToken } from "@/lib/ids";
 import { getPaymentProvider } from "@/lib/payments";
-import type { PaymentMetadata } from "@/lib/payments/process";
+import { openCheckout, type PaymentMetadata } from "@/lib/payments/process";
 import { e164Schema, toE164 } from "@/lib/phone";
 import { requestOrigin } from "@/lib/request";
 
@@ -114,29 +114,33 @@ export async function startContribution(
     message: message ?? null,
     returnPath,
   };
-  await db.payment.create({
-    data: {
+  const origin = await requestOrigin();
+  const checkoutUrl = await openCheckout({
+    provider,
+    lockKey: `contribution:${guest.id}`,
+    sameAs: {
       eventId: event.id,
       kind: "CONTRIBUTION",
-      provider: provider.name,
-      providerRef,
+      amount,
+      metadata: { path: ["guestId"], equals: guest.id },
+    },
+    payment: {
+      eventId: event.id,
+      kind: "CONTRIBUTION",
       amount,
       currency: "XOF",
       metadata,
     },
-  });
-  const origin = await requestOrigin();
-  const { checkoutUrl, externalId } = await provider.createCheckout({
     providerRef,
-    amount,
-    currency: "XOF",
-    description: `Cagnotte — ${event.partnerOneName} & ${event.partnerTwoName}`,
-    customerPhone: phone,
-    customerName: guest.name,
-    returnUrl: `${origin}${returnPath}`,
-    notifyUrl: `${origin}/api/payments/webhook/${provider.name.toLowerCase()}`,
+    checkout: {
+      amount,
+      currency: "XOF",
+      description: `Cagnotte — ${event.partnerOneName} & ${event.partnerTwoName}`,
+      customerPhone: phone,
+      customerName: guest.name,
+      returnUrl: `${origin}${returnPath}`,
+      notifyUrl: `${origin}/api/payments/webhook/${provider.name.toLowerCase()}`,
+    },
   });
-  if (externalId)
-    await db.payment.update({ where: { providerRef }, data: { externalId } });
   redirect(checkoutUrl);
 }
