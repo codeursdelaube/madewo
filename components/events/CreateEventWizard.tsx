@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import { createEvent, type FormState } from "@/app/(app)/evenements/actions";
 import { nowLocalInput, TIMEZONES } from "@/lib/dates";
 import {
@@ -35,6 +35,8 @@ function blank(kind: SubEventKind): Draft {
   };
 }
 
+const noop = () => () => {};
+
 export function CreateEventWizard() {
   const [state, action, pending] = useActionState<FormState, FormData>(
     createEvent,
@@ -50,7 +52,8 @@ export function CreateEventWizard() {
     WEDDING_TYPES.COMPLET.kinds.map(blank),
   );
   const [localError, setLocalError] = useState("");
-  const [minDate] = useState(nowLocalInput);
+  // Calculé uniquement dans le navigateur (heure de l'appareil), jamais au pré-rendu.
+  const minDate = useSyncExternalStore(noop, nowLocalInput, () => undefined);
 
   const errors = state?.fieldErrors ?? {};
 
