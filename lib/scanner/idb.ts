@@ -75,3 +75,18 @@ export function deviceId() {
     return "unknown-device";
   }
 }
+
+/** Supprime les listes d'invités téléchargées et les pages du scanner en cache (déconnexion). */
+export async function forgetOfflineGuestLists() {
+  if (typeof indexedDB !== "undefined") {
+    const db = await open();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("manifests", "readwrite");
+      tx.objectStore("manifests").clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }
+  if (typeof caches !== "undefined") await caches.delete("scanner-pages");
+}

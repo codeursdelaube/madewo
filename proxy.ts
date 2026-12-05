@@ -11,8 +11,16 @@ export async function proxy(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   let response = NextResponse.next({ request });
 
-  // Supabase pas encore configuré (développement initial) : on laisse passer.
-  if (!url || !key) return response;
+  // Supabase non configuré : on bloque plutôt que d'ouvrir l'espace organisateur.
+  if (!url || !key) {
+    console.error(
+      "[auth] NEXT_PUBLIC_SUPABASE_URL ou NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY manquante : espace organisateur indisponible.",
+    );
+    return new NextResponse(
+      "Madéwo est en maintenance, réessayez dans quelques minutes.",
+      { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } },
+    );
+  }
 
   const supabase = createServerClient(url, key, {
     cookies: {

@@ -5,18 +5,13 @@ import { useState, useTransition } from "react";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/client";
 import { COUNTRY_CODES, toE164 } from "@/lib/phone";
+import { safeNext } from "@/lib/safe-next";
 
 type Step = "phone" | "code" | "email-sent";
 
 const emailSchema = z.email("Adresse e-mail invalide");
 const codeSchema = z.string().regex(/^\d{6}$/, "Le code contient 6 chiffres");
 
-/** N'accepte que des chemins internes pour la redirection après connexion. */
-function safeNext(value: string | null) {
-  return value && value.startsWith("/") && !value.startsWith("//")
-    ? value
-    : "/tableau-de-bord";
-}
 
 export function LoginForm() {
   const router = useRouter();

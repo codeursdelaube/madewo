@@ -111,11 +111,20 @@ export async function recordScan(
         select: { id: true },
       });
       if (stored)
-        return db.$transaction((tx) => outcomeFromStored(tx, stored.id));
+        return db.$transaction(
+          (tx) => outcomeFromStored(tx, stored.id),
+          SCAN_TX,
+        );
     }
     throw e;
   }
 }
+
+/**
+ * Délais de transaction : le défaut de Prisma (5 s) est trop court sur un réseau lent
+ * le jour J, quand plusieurs agents scannent en même temps derrière le verrou par invité.
+ */
+const SCAN_TX = { maxWait: 10_000, timeout: 20_000 };
 
 async function recordScanOnce(
   scan: DeviceScan,
@@ -232,7 +241,7 @@ async function recordScanOnce(
       seatsIn,
       remaining: remaining - seatsIn,
     };
-  });
+  }, SCAN_TX);
 }
 
 async function outcomeFromStored(tx: Tx, scanId: string): Promise<ScanOutcome> {

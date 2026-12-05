@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { InstallButton } from "@/components/pwa/InstallButton";
 import { Logo } from "@/components/ui/Logo";
-import { signOut } from "./actions";
+import { SignOutButton } from "./SignOutButton";
 
 /** Espace organisateur (protégé par proxy.ts). */
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -48,11 +48,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
                 <InstallButton className="justify-start" />
               </li>
               <li>
-                <form action={signOut}>
-                  <button type="submit" className="w-full text-left">
-                    Se déconnecter
-                  </button>
-                </form>
+                <SignOutButton />
               </li>
             </ul>
           </details>
