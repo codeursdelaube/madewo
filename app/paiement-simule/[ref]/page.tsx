@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { formatXof } from "@/config/plans";
@@ -7,6 +6,7 @@ import { db } from "@/lib/db";
 import { isMockPayments } from "@/lib/payments";
 import { signMockWebhook } from "@/lib/payments/mock";
 import type { PaymentMetadata } from "@/lib/payments/process";
+import { requestOrigin } from "@/lib/request";
 
 export const metadata: Metadata = {
   title: "Paiement simulé",
@@ -87,13 +87,10 @@ async function settle(providerRef: string, status: "SUCCESS" | "FAILED") {
   const payment = await db.payment.findUnique({ where: { providerRef } });
   if (!payment) notFound();
 
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto =
-    h.get("x-forwarded-proto") ??
-    (host.startsWith("localhost") ? "http" : "https");
+  // Origine de confiance uniquement : jamais un hôte fourni par le client (SSRF, fuite de signature).
+  const origin = await requestOrigin();
   const body = JSON.stringify({ providerRef, status });
-  await fetch(`${proto}://${host}/api/payments/webhook/mock`, {
+  await fetch(`${origin}/api/payments/webhook/mock`, {
     method: "POST",
     headers: {
       "content-type": "application/json",

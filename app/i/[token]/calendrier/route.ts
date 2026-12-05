@@ -6,8 +6,12 @@ function ics(date: Date) {
     .replace(/[-:]/g, "")
     .replace(/\.\d{3}/, "");
 }
+/** Échappement RFC 5545 : antislash, point-virgule, virgule ; aucun retour chariot brut. */
 function esc(s: string) {
-  return s.replace(/[\;,]/g, (c) => `\\${c}`).replace(/\n/g, "\\n");
+  return s
+    .replace(/\\/g, "\\\\")
+    .replace(/[;,]/g, (c) => `\\${c}`)
+    .replace(/\r?\n|\r/g, "\\n");
 }
 
 /** Fichier .ics (toutes les cérémonies de l'invité, ou une seule avec ?ceremonie=). */

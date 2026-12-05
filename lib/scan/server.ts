@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isUuid } from "@/lib/auth";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { eventKeyFor } from "@/lib/qr/server";
@@ -58,8 +59,10 @@ async function resolveGuest(
   },
 ) {
   if (raw.startsWith("manual:")) {
+    const id = raw.slice(7);
+    if (!isUuid(id)) return { result: "INVALID" as const };
     const guest = await tx.guest.findFirst({
-      where: { id: raw.slice(7), eventId: sub.eventId },
+      where: { id, eventId: sub.eventId },
     });
     return guest ? { guest } : { result: "INVALID" as const };
   }

@@ -170,7 +170,8 @@ async function JourJ({ params }: { params: Promise<{ id: string }> }) {
           <p className="mt-1 text-sm text-base-content/75">
             En cas de fuite (capture partagée…). Les anciens QR deviennent
             invalides ; chaque invité retrouve un nouveau QR en rouvrant son
-            lien. Les agents doivent refaire « Préparer le jour J ».
+            lien. Les anciens liens d&apos;agent ne fonctionnent plus non plus ;
+            les agents déjà inscrits refont « Préparer le jour J ».
           </p>
           <form action={revokeAllQr.bind(null, id)} className="mt-3">
             <button type="submit" className="btn btn-outline btn-error btn-sm">

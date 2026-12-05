@@ -6,12 +6,12 @@ import { generateImage } from "@/lib/ai/gemini";
 import { portraitPrompt } from "@/lib/ai/prompt";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
+import { IMAGE_EXT, sniffImage } from "@/lib/image-sniff";
 import { signedUrl, uploadFile } from "@/lib/storage";
 
 export const maxDuration = 120;
 
 const MAX_BYTES = 8 * 1024 * 1024;
-const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const schema = z.object({
   eventId: z.uuid(),
@@ -69,16 +69,20 @@ export async function POST(request: Request) {
         ? "Ajoutez une photo de chacun."
         : "Ajoutez une photo.",
     );
+  const images: { bytes: Uint8Array; mimeType: keyof typeof IMAGE_EXT }[] = [];
   for (const p of photos) {
-    if (!TYPES.includes(p.type))
-      return err("Format accepté : JPG, PNG ou WebP.");
     if (p.size > MAX_BYTES) return err("Photo trop lourde (8 Mo maximum).");
+    const bytes = new Uint8Array(await p.arrayBuffer());
+    // Type vérifié sur le contenu réel, pas sur l'étiquette envoyée par le navigateur.
+    const mimeType = sniffImage(bytes);
+    if (!mimeType) return err("Format accepté : JPG, PNG ou WebP.");
+    images.push({ bytes, mimeType });
   }
 
   // Mode C : la photo est utilisée telle quelle, sans IA ni quota.
   if (mode === "NO_AI") {
-    const path = `${eventId}/portrait-${randomUUID()}.${photos[0].type.split("/")[1]}`;
-    await uploadFile("cartes", path, photos[0], photos[0].type);
+    const path = `${eventId}/portrait-${randomUUID()}.${IMAGE_EXT[images[0].mimeType]}`;
+    await uploadFile("cartes", path, images[0].bytes, images[0].mimeType);
     await db.card.update({
       where: { id: cardId },
       data: { portraitUrl: path, photoMode: "NO_AI", culture: null },
@@ -101,15 +105,14 @@ export async function POST(request: Request) {
     );
 
   const sources = await Promise.all(
-    photos.map(async (p, i) => {
-      const bytes = new Uint8Array(await p.arrayBuffer());
+    images.map(async ({ bytes, mimeType }, i) => {
       await uploadFile(
         "photos-source",
-        `${eventId}/${cardId}/${randomUUID()}-${i}.${p.type.split("/")[1]}`,
+        `${eventId}/${cardId}/${randomUUID()}-${i}.${IMAGE_EXT[mimeType]}`,
         bytes,
-        p.type,
+        mimeType,
       );
-      return { mimeType: p.type, data: Buffer.from(bytes).toString("base64") };
+      return { mimeType, data: Buffer.from(bytes).toString("base64") };
     }),
   );
 

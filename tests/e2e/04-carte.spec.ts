@@ -75,7 +75,8 @@ test("studio de carte : modèle, textes, photo sans IA, exports et publication",
     [event.id],
   );
   expect(card.templateKey).toBe("eglise-lumiere");
-  expect(card.portraitUrl).toMatch(/^.+\/portrait-.+\.jpeg$/);
+  // Extension tirée du contenu réel du fichier (JPEG), pas du type annoncé par le navigateur.
+  expect(card.portraitUrl).toMatch(/^.+\/portrait-.+\.jpg$/);
 
   for (const f of ["story", "post", "og"]) {
     const res = await page.request.get(

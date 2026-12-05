@@ -25,10 +25,15 @@ export async function createAgentLink(
     select: { id: true },
   });
   if (!subs.length) return { error: "Cérémonie inconnue." };
+  const { qrSecretVersion } = await db.event.findUniqueOrThrow({
+    where: { id: eventId },
+    select: { qrSecretVersion: true },
+  });
   return {
     link: `${env.appUrl().replace(/\/$/, "")}/scanner/rejoindre/${createAgentInvite(
       eventId,
       subs.map((s) => s.id),
+      qrSecretVersion,
     )}`,
   };
 }

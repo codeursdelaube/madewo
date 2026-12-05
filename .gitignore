@@ -50,3 +50,6 @@ next-env.d.ts
 # Playwright
 /test-results/
 /playwright-report/
+
+# Images sources de la vidéo de présentation (captures avec données réelles) : jamais publiées
+public/motion/

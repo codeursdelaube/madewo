@@ -26,6 +26,7 @@ async function Join({ params }: { params: Promise<{ token: string }> }) {
         where: { id: invite.e },
         select: {
           title: true,
+          qrSecretVersion: true,
           subEvents: {
             where: { id: { in: invite.s } },
             select: { name: true },
@@ -33,7 +34,7 @@ async function Join({ params }: { params: Promise<{ token: string }> }) {
         },
       })
     : null;
-  if (!invite || !event) {
+  if (!invite || !event || event.qrSecretVersion !== invite.v) {
     return (
       <p className="rounded-box border-2 border-error bg-base-100 p-6 text-center">
         Ce lien d&apos;agent est invalide ou expiré. Demandez-en un nouveau aux
@@ -68,6 +69,12 @@ async function accept(token: string) {
   const user = await requireUser();
   const invite = readAgentInvite(token);
   if (!invite) redirect("/scanner");
+  // Lien émis avant une révocation des QR : refusé.
+  const current = await db.event.findUnique({
+    where: { id: invite.e },
+    select: { qrSecretVersion: true },
+  });
+  if (!current || current.qrSecretVersion !== invite.v) redirect("/scanner");
   const subs = (
     await db.subEvent.findMany({
       where: { eventId: invite.e, id: { in: invite.s } },
