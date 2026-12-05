@@ -12,6 +12,7 @@ export type CheckoutInput = {
   description: string;
   customerPhone?: string;
   customerName?: string;
+  customerEmail?: string;
   /** Page où le client revient après le paiement (ne prouve rien). */
   returnUrl: string;
   /** URL du webhook (serveur à serveur). */
@@ -35,9 +36,15 @@ export type PayoutInput = {
 
 export interface PaymentProvider {
   readonly name: string;
-  createCheckout(input: CheckoutInput): Promise<{ checkoutUrl: string }>;
-  /** Vérifie la signature/authenticité et renvoie l'événement, ou null si invalide. */
-  verifyWebhook(request: Request): Promise<WebhookEvent | null>;
+  /** externalId : identifiant de la session chez l'agrégateur (Payment.externalId). */
+  createCheckout(
+    input: CheckoutInput,
+  ): Promise<{ checkoutUrl: string; externalId?: string }>;
+  /**
+   * Vérifie la signature/authenticité et renvoie les paiements tranchés, ou null si la
+   * requête n'est pas authentique (liste vide : rien à faire).
+   */
+  verifyWebhook(request: Request): Promise<WebhookEvent[] | null>;
   /** Interroge l'agrégateur (filet de sécurité si le webhook tarde). */
   getStatus(providerRef: string): Promise<ProviderStatus>;
   requestPayout(

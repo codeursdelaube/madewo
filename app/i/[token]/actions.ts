@@ -126,7 +126,7 @@ export async function startContribution(
     },
   });
   const origin = await requestOrigin();
-  const { checkoutUrl } = await provider.createCheckout({
+  const { checkoutUrl, externalId } = await provider.createCheckout({
     providerRef,
     amount,
     currency: "XOF",
@@ -136,5 +136,7 @@ export async function startContribution(
     returnUrl: `${origin}${returnPath}`,
     notifyUrl: `${origin}/api/payments/webhook/${provider.name.toLowerCase()}`,
   });
+  if (externalId)
+    await db.payment.update({ where: { providerRef }, data: { externalId } });
   redirect(checkoutUrl);
 }

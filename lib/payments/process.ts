@@ -2,7 +2,11 @@ import "server-only";
 
 import { PLANS, type PlanKey } from "@/config/plans";
 import { db } from "@/lib/db";
+import { getProviderByName } from "./index";
 import type { WebhookEvent } from "./types";
+
+/** Délais de transaction : le défaut de Prisma (5 s) est trop court sur un réseau lent. */
+const PAYMENT_TX = { maxWait: 10_000, timeout: 20_000 };
 
 /** Valeur stockée pour « invités illimités ». */
 export const UNLIMITED_GUESTS = 100_000;
@@ -104,5 +108,29 @@ export async function applyWebhook(provider: string, event: WebhookEvent) {
       });
     }
     return { ok: true as const, changed: true };
+  }, PAYMENT_TX);
+}
+
+/**
+ * Filet de sécurité quand le client revient avant le webhook : on demande l'état du paiement
+ * à l'agrégateur (serveur à serveur, avec notre clé) et on l'applique s'il est tranché.
+ * Le retour du client ne prouve rien : seule la réponse de l'agrégateur compte.
+ */
+export async function reconcilePayment(providerRef: string) {
+  const payment = await db.payment.findUnique({
+    where: { providerRef },
+    select: { provider: true, status: true },
+  });
+  if (!payment || payment.status !== "PENDING") return;
+  const provider = getProviderByName(payment.provider);
+  if (!provider) return;
+  const status = await provider
+    .getStatus(providerRef)
+    .catch(() => "PENDING" as const);
+  if (status === "PENDING") return;
+  await applyWebhook(provider.name, {
+    providerRef,
+    status,
+    raw: { source: "status_check" },
   });
 }

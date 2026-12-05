@@ -4,6 +4,7 @@ import { AutoRefresh } from "@/components/events/AutoRefresh";
 import { formatXof } from "@/config/plans";
 import { OWNER_ONLY, requireEventRole } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { reconcilePayment } from "@/lib/payments/process";
 
 /** Retour du client après paiement : n'active RIEN, attend le webhook. */
 export default function RetourPage({
@@ -27,10 +28,15 @@ async function Status({
   const { id } = await params;
   const { ref } = await searchParams;
   await requireEventRole(id, OWNER_ONLY);
-  const payment =
+  let payment =
     typeof ref === "string"
       ? await db.payment.findFirst({ where: { providerRef: ref, eventId: id } })
       : null;
+  // Le webhook peut arriver après le client : on interroge l'agrégateur directement.
+  if (payment?.status === "PENDING") {
+    await reconcilePayment(payment.providerRef);
+    payment = await db.payment.findUnique({ where: { id: payment.id } });
+  }
 
   if (!payment) {
     return (

@@ -35,7 +35,7 @@ export const mockProvider: PaymentProvider = {
     return { checkoutUrl: url.toString() };
   },
 
-  async verifyWebhook(request: Request): Promise<WebhookEvent | null> {
+  async verifyWebhook(request: Request): Promise<WebhookEvent[] | null> {
     const body = await request.text();
     const given = request.headers.get("x-mock-signature") ?? "";
     const expected = signMockWebhook(body);
@@ -54,12 +54,14 @@ export const mockProvider: PaymentProvider = {
         !["SUCCESS", "FAILED", "PENDING"].includes(data.status ?? "")
       )
         return null;
-      return {
-        providerRef: data.providerRef,
-        status: data.status!,
-        fee: 0,
-        raw: data,
-      };
+      return [
+        {
+          providerRef: data.providerRef,
+          status: data.status!,
+          fee: 0,
+          raw: data,
+        },
+      ];
     } catch {
       return null;
     }

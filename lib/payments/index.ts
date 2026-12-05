@@ -1,11 +1,12 @@
 import "server-only";
 
 import { mockProvider } from "./mock";
+import { saspayProvider } from "./saspay";
 import type { PaymentProvider } from "./types";
 
 const PROVIDERS: Record<string, PaymentProvider> = {
   mock: mockProvider,
-  // cinetpay: cinetpayProvider, fedapay: …, paydunya: … (à brancher)
+  saspay: saspayProvider,
 };
 
 export function providerName() {

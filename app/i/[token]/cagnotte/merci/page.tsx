@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AutoRefresh } from "@/components/events/AutoRefresh";
 import { formatXof } from "@/config/plans";
 import { db } from "@/lib/db";
+import { reconcilePayment } from "@/lib/payments/process";
 import { loadGuestByToken } from "@/lib/guest-page";
 
 /** Retour après contribution : n'enregistre rien, attend la confirmation du webhook. */
@@ -35,10 +36,14 @@ async function Status({
   const { ref } = await searchParams;
   const data = await loadGuestByToken(token);
   if (!data || typeof ref !== "string") notFound();
-  const payment = await db.payment.findFirst({
+  let payment = await db.payment.findFirst({
     where: { providerRef: ref, eventId: data.event.id, kind: "CONTRIBUTION" },
   });
   if (!payment) notFound();
+  if (payment.status === "PENDING") {
+    await reconcilePayment(payment.providerRef);
+    payment = (await db.payment.findUnique({ where: { id: payment.id } }))!;
+  }
   const pot = await db.pot.findUnique({
     where: { eventId: data.event.id },
     select: { thankYouText: true },

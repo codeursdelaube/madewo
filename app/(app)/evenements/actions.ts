@@ -246,16 +246,19 @@ export async function startPlanCheckout(
   });
 
   const origin = await requestOrigin();
-  const { checkoutUrl } = await provider.createCheckout({
+  const { checkoutUrl, externalId } = await provider.createCheckout({
     providerRef,
     amount,
     currency: "XOF",
     description: `Madéwo — forfait ${target.name} — ${event.title}`,
     customerPhone: parsed.data.phone,
     customerName: user.user_metadata?.full_name as string | undefined,
+    customerEmail: user.email,
     returnUrl: `${origin}/evenements/${eventId}/paiement/retour?ref=${encodeURIComponent(providerRef)}`,
     notifyUrl: `${origin}/api/payments/webhook/${provider.name.toLowerCase()}`,
   });
+  if (externalId)
+    await db.payment.update({ where: { providerRef }, data: { externalId } });
   redirect(checkoutUrl);
 }
 
@@ -307,15 +310,18 @@ export async function startAddonCheckout(
     },
   });
   const origin = await requestOrigin();
-  const { checkoutUrl } = await provider.createCheckout({
+  const { checkoutUrl, externalId } = await provider.createCheckout({
     providerRef,
     amount: addon.price,
     currency: "XOF",
     description: `Madéwo — ${addon.label} — ${event.title}`,
     customerPhone: phone,
     customerName: user.user_metadata?.full_name as string | undefined,
+    customerEmail: user.email,
     returnUrl: `${origin}/evenements/${eventId}/paiement/retour?ref=${encodeURIComponent(providerRef)}`,
     notifyUrl: `${origin}/api/payments/webhook/${provider.name.toLowerCase()}`,
   });
+  if (externalId)
+    await db.payment.update({ where: { providerRef }, data: { externalId } });
   redirect(checkoutUrl);
 }

@@ -317,6 +317,8 @@ model Payment {
   /// CINETPAY | FEDAPAY | PAYDUNYA…
   provider    String
   providerRef String        @unique
+  /// Identifiant de la session chez l'agrégateur (ex. checkout session SasPay).
+  externalId  String?       @unique
   amount      Int
   fee         Int           @default(0)
   currency    String

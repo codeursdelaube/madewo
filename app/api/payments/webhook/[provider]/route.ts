@@ -14,13 +14,17 @@ export async function POST(
   if (!provider)
     return Response.json({ error: "unknown_provider" }, { status: 404 });
 
-  const event = await provider.verifyWebhook(request);
-  if (!event)
+  const events = await provider.verifyWebhook(request);
+  if (!events)
     return Response.json({ error: "invalid_signature" }, { status: 401 });
 
-  const result = await applyWebhook(provider.name, event);
-  if (!result.ok)
-    return Response.json({ error: result.reason }, { status: 404 });
+  let changed = false;
+  for (const event of events) {
+    const result = await applyWebhook(provider.name, event);
+    if (!result.ok && events.length === 1)
+      return Response.json({ error: result.reason }, { status: 404 });
+    if (result.ok && result.changed) changed = true;
+  }
   // 200 même si déjà traité : l'agrégateur arrête de réessayer.
-  return Response.json({ received: true, changed: result.changed });
+  return Response.json({ received: true, changed });
 }
