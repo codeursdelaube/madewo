@@ -128,6 +128,7 @@ function verifySignature(
 
 export const saspayProvider: PaymentProvider = {
   name: NAME,
+  acceptsUnsignedProbe: true,
 
   async createCheckout(input: CheckoutInput) {
     const session = await call<CheckoutSession>("/checkout-sessions/", {

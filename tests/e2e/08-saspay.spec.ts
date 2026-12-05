@@ -91,7 +91,7 @@ test("SasPay : session réelle, annulation constatée, webhook falsifié refusé
     .toBe("FAILED");
   expect(await plan()).toBe("STANDARD");
 
-  // Webhook : signature fausse → 401 ; signature valide mais ancienne → 401.
+  // Webhook : signature fausse ou périmée → ignoré (200 sans effet, SasPay teste l'URL ainsi).
   const body = JSON.stringify({ event: "transaction.success", data: {} });
   const bad = await page.request.post("/api/payments/webhook/saspay", {
     data: body,
@@ -101,7 +101,8 @@ test("SasPay : session réelle, annulation constatée, webhook falsifié refusé
       "x-webhook-timestamp": String(Math.floor(Date.now() / 1000)),
     },
   });
-  expect(bad.status()).toBe(401);
+  expect(bad.status()).toBe(200);
+  expect(await bad.json()).toMatchObject({ received: false });
   const old = String(Math.floor(Date.now() / 1000) - 3600);
   const stale = await page.request.post("/api/payments/webhook/saspay", {
     data: body,
@@ -113,7 +114,8 @@ test("SasPay : session réelle, annulation constatée, webhook falsifié refusé
       "x-webhook-timestamp": old,
     },
   });
-  expect(stale.status()).toBe(401);
+  expect(stale.status()).toBe(200);
+  expect(await stale.json()).toMatchObject({ received: false });
   // Signature valide et récente → accepté (et rien ne change : la session est annulée).
   const now = String(Math.floor(Date.now() / 1000));
   const good = await page.request.post("/api/payments/webhook/saspay", {

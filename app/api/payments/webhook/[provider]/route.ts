@@ -15,8 +15,15 @@ export async function POST(
     return Response.json({ error: "unknown_provider" }, { status: 404 });
 
   const events = await provider.verifyWebhook(request);
-  if (!events)
+  if (!events) {
+    // SasPay teste l'URL (sans signature) avant d'enregistrer le webhook : on répond 200 pour
+    // que l'enregistrement aboutisse, mais RIEN n'est traité sans signature valide.
+    if (provider.acceptsUnsignedProbe) {
+      console.warn(`[webhook ${provider.name}] requête non signée ignorée`);
+      return Response.json({ received: false, reason: "invalid_signature" });
+    }
     return Response.json({ error: "invalid_signature" }, { status: 401 });
+  }
 
   let changed = false;
   for (const event of events) {
@@ -28,3 +35,16 @@ export async function POST(
   // 200 même si déjà traité : l'agrégateur arrête de réessayer.
   return Response.json({ received: true, changed });
 }
+
+/** Test de disponibilité de l'URL (GET/HEAD) par l'agrégateur. */
+export async function GET(
+  _request: Request,
+  ctx: RouteContext<"/api/payments/webhook/[provider]">,
+) {
+  const { provider: name } = await ctx.params;
+  return getProviderByName(name)
+    ? Response.json({ ok: true })
+    : Response.json({ error: "unknown_provider" }, { status: 404 });
+}
+
+export const HEAD = GET;

@@ -36,6 +36,11 @@ export type PayoutInput = {
 
 export interface PaymentProvider {
   readonly name: string;
+  /**
+   * Répondre 200 (sans rien traiter) à une requête non signée : nécessaire quand l'agrégateur
+   * teste l'URL avant d'enregistrer le webhook (SasPay).
+   */
+  readonly acceptsUnsignedProbe?: boolean;
   /** externalId : identifiant de la session chez l'agrégateur (Payment.externalId). */
   createCheckout(
     input: CheckoutInput,
