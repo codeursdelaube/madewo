@@ -88,7 +88,7 @@ export function Hero({ t }: { t: Dictionary["hero"] }) {
               {t.cta}
             </Link>
             <InstallButton
-              className="btn btn-outline btn-primary btn-lg rounded-full bg-base-100/70"
+              className="btn btn-outline btn-primary btn-lg rounded-full bg-base-100/70 hover:bg-primary hover:text-primary-content"
               label={t.install}
             />
           </div>
