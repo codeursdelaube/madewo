@@ -19,7 +19,7 @@ export const fr = {
     payments:
       "Paiement par mobile money : Orange Money, MTN MoMo, Wave, Moov, T-Money, Flooz.",
     imageAlt:
-      "Gros plan : la main d'un homme en costume bleu marine glisse une alliance en or au doigt de sa femme, devant un bouquet de roses rouges.",
+      "Mariage traditionnel : en kente blanc et or, parés de colliers en perles d'or, le marié glisse l'alliance au doigt de la mariée, devant un décor de roses blanches.",
   },
   meaning: {
     eyebrow: "Le sens du nom",

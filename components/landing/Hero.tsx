@@ -15,7 +15,7 @@ export function Hero({ t }: { t: Dictionary["hero"] }) {
     props: { srcSet: desktopSrcSet },
   } = getImageProps({
     ...common,
-    src: "/hero/hero-bague.webp",
+    src: "/hero/hero-kente.webp",
     width: 1536,
     height: 1024,
   });
@@ -23,7 +23,7 @@ export function Hero({ t }: { t: Dictionary["hero"] }) {
     props: { srcSet: mobileSrcSet, ...imgProps },
   } = getImageProps({
     ...common,
-    src: "/hero/hero-bague-mobile.webp",
+    src: "/hero/hero-kente-mobile.webp",
     width: 768,
     height: 512,
   });

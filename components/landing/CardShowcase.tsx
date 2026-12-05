@@ -140,7 +140,7 @@ export function CardShowcase({ t }: { t: Dictionary["card"] }) {
                         date={tpl.date}
                         time={tpl.time}
                         invite={t.sampleInvite}
-                        photoSrc="/hero/hero-bague-mobile.webp"
+                        photoSrc="/hero/hero-kente-mobile.webp"
                         photoAlt=""
                       />
                     </m.div>

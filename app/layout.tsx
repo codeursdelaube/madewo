@@ -51,7 +51,7 @@ export const metadata: Metadata = {
       "Vos invitations, vos invités, votre grand jour. Tout au même endroit.",
     images: [
       {
-        url: "/hero/hero-bague.jpg",
+        url: "/hero/hero-kente.jpg",
         width: 1536,
         height: 1024,
         alt: "Alliance glissée au doigt de la mariée",

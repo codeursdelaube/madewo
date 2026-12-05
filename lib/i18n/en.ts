@@ -20,7 +20,7 @@ export const en: Dictionary = {
     payments:
       "Pay with mobile money: Orange Money, MTN MoMo, Wave, Moov, T-Money, Flooz.",
     imageAlt:
-      "Close-up: a man in a navy suit slides a gold wedding band onto his wife's finger, in front of a bouquet of red roses.",
+      "Traditional wedding: dressed in white and gold kente with gold bead necklaces, the groom slides the ring onto the bride's finger, in front of white roses.",
   },
   meaning: {
     eyebrow: "What the name means",

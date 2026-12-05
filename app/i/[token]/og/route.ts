@@ -12,7 +12,7 @@ export async function GET(
   const card = data?.event.cards[0];
   if (!data || !card)
     return Response.redirect(
-      new URL("/hero/hero-bague.jpg", _request.url),
+      new URL("/hero/hero-kente.jpg", _request.url),
       302,
     );
   const png = await renderCardPng(

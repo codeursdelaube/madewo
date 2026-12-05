@@ -53,7 +53,7 @@ test("studio de carte : modèle, textes, photo sans IA, exports et publication",
   await page.getByText("C · Sans IA").click();
   await page
     .getByLabel("Photo", { exact: true })
-    .setInputFiles(path.join(process.cwd(), "public/hero/hero-bague.jpg"));
+    .setInputFiles(path.join(process.cwd(), "public/hero/hero-kente.jpg"));
   await page.getByRole("button", { name: "Utiliser cette photo" }).click();
   await expect(page.getByText("Cochez la case de consentement.")).toBeVisible();
   await page.getByLabel(/ont donné leur accord/).check();
