@@ -4,7 +4,14 @@ export type ScanResultCode =
 
 export type ScanOutcome = {
   result: ScanResultCode;
-  guest?: { id: string; name: string; seats: number; category: string | null };
+  guest?: {
+    id: string;
+    name: string;
+    seats: number;
+    category: string | null;
+    /** Nom de la table (plan de table), s'il y en a une. */
+    table?: string | null;
+  };
   seatsIn?: number;
   /** Places restantes après ce scan. */
   remaining?: number;
@@ -33,6 +40,7 @@ export type ManifestGuest = {
   code: string;
   name: string;
   category: string | null;
+  table: string | null;
   /** Places autorisées (réponse de l'invité si « oui », sinon invitation). */
   seats: number;
   subEventIds: string[];

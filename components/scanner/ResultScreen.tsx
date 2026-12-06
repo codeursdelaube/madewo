@@ -54,6 +54,11 @@ export function ResultScreen({
           {g?.category ? ` · ${g.category}` : ""}
         </p>
       ) : null}
+      {outcome.result === "ADMITTED" && g?.table ? (
+        <p className="mt-3 rounded-full bg-white/20 px-5 py-1 text-2xl font-semibold">
+          {g.table}
+        </p>
+      ) : null}
       {outcome.result === "ALREADY_FULL" ? (
         <p className="mt-2 text-xl">
           {outcome.firstScan

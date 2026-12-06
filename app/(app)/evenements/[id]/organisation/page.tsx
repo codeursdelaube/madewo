@@ -5,7 +5,7 @@ import { UpgradeCard } from "@/components/events/UpgradeCard";
 import { ActionForm } from "@/components/organisation/ActionForm";
 import { formatXof } from "@/config/plans";
 import { MANAGERS, requireEventRole } from "@/lib/auth";
-import { DEFAULT_CHECKLIST, VENDOR_KINDS } from "@/lib/checklist";
+import { VENDOR_KINDS, checklistFor } from "@/lib/checklist";
 import { formatShortDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { FEATURE_MIN_PLAN, planAllows } from "@/lib/plan-features";
@@ -60,12 +60,18 @@ async function Organisation({ params }: { params: Promise<{ id: string }> }) {
       />
     );
 
+  const kinds = (
+    await db.subEvent.findMany({
+      where: { eventId: id },
+      select: { kind: true },
+    })
+  ).map((s) => s.kind);
   // Checklist préremplie à la première visite (un seul remplissage, même en double onglet).
   await db.$transaction(async (tx) => {
     await tx.$queryRaw`select pg_advisory_xact_lock(hashtext(${`checklist:${id}`}))::text as locked`;
     if (await tx.checklistTask.count({ where: { eventId: id } })) return;
     await tx.checklistTask.createMany({
-      data: DEFAULT_CHECKLIST.map((t) => ({
+      data: checklistFor(kinds).map((t) => ({
         eventId: id,
         label: t.label,
         dueOffsetDays: t.offset,

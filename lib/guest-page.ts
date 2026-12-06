@@ -14,6 +14,7 @@ export const loadGuestByToken = cache(async (token: string) => {
     where: { token },
     include: {
       access: { include: { subEvent: true } },
+      table: { select: { name: true } },
       event: {
         select: {
           id: true,

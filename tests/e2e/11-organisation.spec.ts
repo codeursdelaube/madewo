@@ -26,7 +26,8 @@ test("organisation : checklist, budget et prestataires (Standard), bloquée en E
   const event = await seedActiveEvent(user);
   await page.goto(`/evenements/${event.id}/organisation`);
 
-  // Checklist préremplie, une seule fois.
+  // Checklist préremplie selon les cérémonies (mairie + réception), une seule fois.
+  const EXPECTED = 20;
   await expect(page.getByRole("heading", { name: "Checklist" })).toBeVisible({
     timeout: 90_000,
   });
@@ -39,9 +40,9 @@ test("organisation : checklist, budget et prestataires (Standard), bloquée en E
         )
       )[0].n,
     );
-  expect(await count()).toBe(21);
+  expect(await count()).toBe(EXPECTED);
   await page.reload();
-  expect(await count()).toBe(21);
+  expect(await count()).toBe(EXPECTED);
 
   // Cocher une tâche.
   await page.getByRole("checkbox", { name: "Choisir le traiteur" }).click();

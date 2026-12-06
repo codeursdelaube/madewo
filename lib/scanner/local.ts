@@ -28,6 +28,7 @@ export async function decideLocally(
     name: guest.name,
     seats: guest.seats,
     category: guest.category,
+    table: guest.table ?? null,
   };
   if (!guest.subEventIds.includes(m.subEventId)) {
     return {

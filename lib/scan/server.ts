@@ -63,6 +63,7 @@ async function resolveGuest(
     if (!isUuid(id)) return { result: "INVALID" as const };
     const guest = await tx.guest.findFirst({
       where: { id, eventId: sub.eventId },
+      include: { table: { select: { name: true } } },
     });
     return guest ? { guest } : { result: "INVALID" as const };
   }
@@ -87,6 +88,7 @@ async function resolveGuest(
     return { result: "INVALID" as const };
   if (target.id !== sub.event.id) return { result: "WRONG_EVENT" as const };
   const guest = await tx.guest.findUnique({
+    include: { table: { select: { name: true } } },
     where: {
       eventId_shortCode: { eventId: sub.eventId, shortCode: qr.guestCode },
     },
@@ -162,6 +164,7 @@ async function recordScanOnce(
       name: guest.name,
       seats: allowedSeats(guest),
       category: guest.category,
+      table: guest.table?.name ?? null,
     };
 
     const access = await tx.guestAccess.findMany({
@@ -250,7 +253,7 @@ async function recordScanOnce(
 async function outcomeFromStored(tx: Tx, scanId: string): Promise<ScanOutcome> {
   const s = await tx.scan.findUniqueOrThrow({
     where: { id: scanId },
-    include: { guest: true },
+    include: { guest: { include: { table: { select: { name: true } } } } },
   });
   return {
     result: s.result,
@@ -262,6 +265,7 @@ async function outcomeFromStored(tx: Tx, scanId: string): Promise<ScanOutcome> {
           name: s.guest.name,
           seats: allowedSeats(s.guest),
           category: s.guest.category,
+          table: s.guest.table?.name ?? null,
         }
       : undefined,
   };

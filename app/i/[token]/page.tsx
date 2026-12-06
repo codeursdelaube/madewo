@@ -301,6 +301,11 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
             <p className="text-sm opacity-90">
               {guest.name} · {g.people(guest.rsvpSeats ?? guest.seats)}
             </p>
+            {guest.table ? (
+              <p className="mt-2 inline-block rounded-full bg-accent/25 px-4 py-1 font-semibold">
+                {g.table(guest.table.name)}
+              </p>
+            ) : null}
           </div>
           <div className="bg-white p-6">
             <div
