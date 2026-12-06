@@ -7,6 +7,7 @@ import { FEATURES } from "@/config/features";
 import { db } from "@/lib/db";
 import { loadGuestByToken } from "@/lib/guest-page";
 import { guestDictionary } from "@/lib/i18n/guest";
+import { planAllows } from "@/lib/plan-features";
 import { guestToken } from "@/lib/ids";
 import { getPaymentProvider } from "@/lib/payments";
 import { openCheckout, type PaymentMetadata } from "@/lib/payments/process";
@@ -140,4 +141,35 @@ export async function startContribution(
     },
   });
   redirect(checkoutUrl);
+}
+
+export type WishState = { error?: string; ok?: boolean } | undefined;
+
+/** Vœu sur le mur (forfait Premium). Au plus 5 vœux par invité. */
+export async function submitWish(
+  token: string,
+  _prev: WishState,
+  formData: FormData,
+): Promise<WishState> {
+  const data = await loadGuestByToken(token);
+  if (!data) return { error: guestDictionary("fr").errors.invalidLink };
+  const t = guestDictionary(data.event.locale);
+  if (!planAllows(data.event.plan, "souvenirs"))
+    return { error: t.errors.invalidLink };
+  const text = z
+    .string()
+    .trim()
+    .min(3)
+    .max(280)
+    .safeParse(formData.get("text"));
+  if (!text.success) return { error: t.wall.tooShort };
+  const count = await db.wish.count({
+    where: { eventId: data.event.id, guestId: data.guest.id },
+  });
+  if (count >= 5) return { error: t.wall.limit };
+  await db.wish.create({
+    data: { eventId: data.event.id, guestId: data.guest.id, text: text.data },
+  });
+  revalidatePath(`/i/${token}`);
+  return { ok: true };
 }

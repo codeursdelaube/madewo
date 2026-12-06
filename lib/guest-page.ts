@@ -25,6 +25,8 @@ export const loadGuestByToken = cache(async (token: string) => {
           partnerTwoName: true,
           city: true,
           status: true,
+          plan: true,
+          slug: true,
           timezone: true,
           rsvpDeadline: true,
           locale: true,

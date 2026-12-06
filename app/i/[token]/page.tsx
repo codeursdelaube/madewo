@@ -19,8 +19,11 @@ import { formatXof, POT_COMMISSION_RATE } from "@/config/plans";
 import { db } from "@/lib/db";
 import { HtmlLang } from "@/components/landing/HtmlLang";
 import { asGuestLocale, guestDictionary, intlLocale } from "@/lib/i18n/guest";
+import { AlbumUpload } from "@/components/guest/AlbumUpload";
+import { WishForm } from "@/components/guest/WishForm";
 import { isMockPayments } from "@/lib/payments";
-import { submitRsvp, startContribution } from "./actions";
+import { planAllows } from "@/lib/plan-features";
+import { startContribution, submitRsvp, submitWish } from "./actions";
 
 export async function generateMetadata({
   params,
@@ -107,6 +110,22 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
     guest.rsvp === "YES"
       ? await qrSvg(await guestQrValue(event, guest.shortCode))
       : null;
+  const souvenirs = planAllows(event.plan, "souvenirs");
+  const albumPhotos = souvenirs
+    ? await Promise.all(
+        (
+          await db.albumPhoto.findMany({
+            where: { eventId: event.id },
+            orderBy: { createdAt: "desc" },
+            take: 12,
+            select: { id: true, url: true },
+          })
+        ).map(async (p) => ({
+          id: p.id,
+          src: await signedUrl("album", p.url, 3600),
+        })),
+      )
+    : [];
   const firstName = guest.name.split(/\s+/)[0];
   const locale = asGuestLocale(event.locale);
   const g = guestDictionary(locale);
@@ -238,6 +257,78 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
           </p>
         ) : null}
       </section>
+
+      {souvenirs ? (
+        <>
+          <section
+            aria-labelledby="mur"
+            className="mt-10 rounded-box border border-base-300 bg-base-100 p-5"
+          >
+            <h2
+              id="mur"
+              className="text-center font-display text-2xl font-semibold"
+            >
+              {g.wall.title}
+            </h2>
+            <p className="mt-1 mb-4 text-center text-sm text-base-content/75">
+              {g.wall.intro}
+            </p>
+            <WishForm
+              action={submitWish.bind(null, token)}
+              labels={{
+                placeholder: g.wall.placeholder,
+                send: g.wall.send,
+                sent: g.wall.sent,
+              }}
+            />
+          </section>
+          <section
+            aria-labelledby="album"
+            className="mt-10 rounded-box border border-base-300 bg-base-100 p-5"
+          >
+            <h2
+              id="album"
+              className="text-center font-display text-2xl font-semibold"
+            >
+              {g.album.title}
+            </h2>
+            <p className="mt-1 mb-4 text-center text-sm text-base-content/75">
+              {g.album.intro}
+            </p>
+            <AlbumUpload
+              token={token}
+              labels={{
+                add: g.album.add,
+                sending: g.album.sending(0, 0).replace("0/0", "{done}/{total}"),
+                doneOne: g.album.done(1),
+                doneMany: g.album.done(2).replace("2", "{n}"),
+                error: g.album.error,
+              }}
+            />
+            {albumPhotos.length ? (
+              <ul className="mt-4 grid grid-cols-3 gap-2">
+                {albumPhotos.map((p) =>
+                  p.src ? (
+                    <li key={p.id}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- URL signée courte, pas d'optimiseur */}
+                      <img
+                        src={p.src}
+                        alt=""
+                        loading="lazy"
+                        className="aspect-square w-full rounded-lg object-cover"
+                      />
+                    </li>
+                  ) : null,
+                )}
+              </ul>
+            ) : (
+              <p className="mt-3 text-center text-xs text-base-content/60">
+                {g.album.empty}
+              </p>
+            )}
+          </section>
+        </>
+      ) : null}
 
       {pot ? (
         <section

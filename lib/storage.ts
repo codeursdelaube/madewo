@@ -30,6 +30,12 @@ export async function signedUrl(
   return data.signedUrl;
 }
 
+/** Supprime des fichiers d'un bucket (erreurs ignorées : la ligne en base fait foi). */
+export async function removeFiles(bucket: Bucket, paths: string[]) {
+  if (!paths.length) return;
+  await createAdminClient().storage.from(bucket).remove(paths);
+}
+
 export async function downloadFile(bucket: Bucket, path: string) {
   const { data, error } = await createAdminClient()
     .storage.from(bucket)

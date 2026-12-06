@@ -10,6 +10,7 @@ const TABS = [
   { seg: "tables", href: "/tables", label: "Tables" },
   { seg: "organisation", href: "/organisation", label: "Organisation" },
   { seg: "jour-j", href: "/jour-j", label: "Jour J" },
+  { seg: "souvenirs", href: "/souvenirs", label: "Souvenirs" },
   { seg: "cagnotte", href: "/cagnotte", label: "Cagnotte" },
 ] as const;
 

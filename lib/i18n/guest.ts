@@ -45,6 +45,30 @@ const fr = {
     when
       ? `${when} — ouvrez votre invitation personnelle.`
       : "Ouvrez votre invitation personnelle.",
+  wall: {
+    title: "Le mur de vœux",
+    intro: "Un mot pour les mariés : il s'affichera sur le mur pendant la fête.",
+    placeholder: "Tous nos vœux de bonheur…",
+    send: "Publier mon vœu",
+    sent: "Merci ! Votre vœu est sur le mur.",
+    limit: "Vous avez déjà laissé plusieurs vœux : merci !",
+    tooShort: "Écrivez au moins quelques mots.",
+  },
+  album: {
+    title: "L'album partagé",
+    intro: "Déposez vos photos de la fête : les mariés les retrouveront toutes ici.",
+    add: "Ajouter mes photos",
+    sending: (done: number, total: number) => `Envoi ${done}/${total}…`,
+    done: (n: number) => `${n} photo${n > 1 ? "s" : ""} ajoutée${n > 1 ? "s" : ""}, merci !`,
+    error: "Une photo n'a pas pu être envoyée. Réessayez.",
+    empty: "Aucune photo pour l'instant : soyez le premier !",
+  },
+  thanks: (first: string, one: string, two: string) =>
+    `Bonjour ${first} 💛
+
+Merci d'avoir été à nos côtés pour notre mariage. Votre présence a rendu cette journée encore plus belle.
+
+${one} & ${two}`,
   rsvp: {
     confirmed: "Vous avez confirmé votre présence 🎉",
     declined: "Vous avez indiqué ne pas pouvoir venir",
@@ -108,6 +132,30 @@ const en: GuestDictionary = {
     when
       ? `${when} — open your personal invitation.`
       : "Open your personal invitation.",
+  wall: {
+    title: "The wishes wall",
+    intro: "A note for the couple: it will appear on the wall during the party.",
+    placeholder: "Wishing you a lifetime of happiness…",
+    send: "Post my wish",
+    sent: "Thank you! Your wish is on the wall.",
+    limit: "You have already left several wishes: thank you!",
+    tooShort: "Please write a few words.",
+  },
+  album: {
+    title: "The shared album",
+    intro: "Add your photos of the party: the couple will find them all here.",
+    add: "Add my photos",
+    sending: (done: number, total: number) => `Sending ${done}/${total}…`,
+    done: (n: number) => `${n} photo${n > 1 ? "s" : ""} added, thank you!`,
+    error: "A photo could not be sent. Please try again.",
+    empty: "No photos yet: be the first!",
+  },
+  thanks: (first: string, one: string, two: string) =>
+    `Hello ${first} 💛
+
+Thank you for being with us on our wedding day. Your presence made it even more beautiful.
+
+${one} & ${two}`,
   rsvp: {
     confirmed: "You have confirmed your attendance 🎉",
     declined: "You said you can't make it",
