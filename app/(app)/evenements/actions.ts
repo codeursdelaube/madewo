@@ -11,6 +11,7 @@ import {
   requireEventRole,
   requireUser,
 } from "@/lib/auth";
+import { compPremiumFields, isCompPremium } from "@/lib/comp-premium";
 import { TIMEZONES, zonedToUtc } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { SUB_EVENT_KINDS, WEDDING_TYPES } from "@/lib/events";
@@ -113,6 +114,8 @@ export async function createEvent(
           weddingType: data.weddingType,
           timezone: data.timezone,
           createdById: user.id,
+          // Compte Premium offert : mariage actif en Premium dès sa création.
+          ...(isCompPremium(user.email) ? compPremiumFields() : {}),
           members: { create: { profileId: user.id, role: "OWNER" } },
           subEvents: {
             create: subEvents.map((s, i) => ({

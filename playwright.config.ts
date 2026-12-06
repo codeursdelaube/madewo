@@ -26,6 +26,11 @@ export default defineConfig({
     command: process.env.E2E_PROD ? `npx next start -p ${PORT}` : `npx next dev -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: true,
+    // Jamais de vrai paiement pendant les tests : simulé, sauf test SasPay explicite (E2E_SASPAY=1).
+    env: {
+      ...(process.env as Record<string, string>),
+      PAYMENT_PROVIDER: process.env.E2E_SASPAY ? "saspay" : "mock",
+    },
     timeout: 180_000,
   },
 });
