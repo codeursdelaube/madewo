@@ -21,11 +21,46 @@ export type RoseRing = {
 };
 
 export const ROSE_RINGS: RoseRing[] = [
-  { count: 6, length: 46, width: 40, offset: 0, fill: "#8E0F2A", shade: "#6E0A20" },
-  { count: 6, length: 38, width: 32, offset: 30, fill: "#B3122F", shade: "#8E0F2A" },
-  { count: 5, length: 29, width: 26, offset: 12, fill: "#C8102E", shade: "#A10E28" },
-  { count: 5, length: 20, width: 19, offset: 48, fill: "#D92B45", shade: "#B3122F" },
-  { count: 4, length: 12, width: 13, offset: 20, fill: "#E5485F", shade: "#C8102E" },
+  {
+    count: 6,
+    length: 46,
+    width: 40,
+    offset: 0,
+    fill: "#8E0F2A",
+    shade: "#6E0A20",
+  },
+  {
+    count: 6,
+    length: 38,
+    width: 32,
+    offset: 30,
+    fill: "#B3122F",
+    shade: "#8E0F2A",
+  },
+  {
+    count: 5,
+    length: 29,
+    width: 26,
+    offset: 12,
+    fill: "#C8102E",
+    shade: "#A10E28",
+  },
+  {
+    count: 5,
+    length: 20,
+    width: 19,
+    offset: 48,
+    fill: "#D92B45",
+    shade: "#B3122F",
+  },
+  {
+    count: 4,
+    length: 12,
+    width: 13,
+    offset: 20,
+    fill: "#E5485F",
+    shade: "#C8102E",
+  },
 ];
 
 export const LEAF_PATH = "M0 0 C -10 -14, -8 -36, 0 -48 C 8 -36, 10 -14, 0 0 Z";

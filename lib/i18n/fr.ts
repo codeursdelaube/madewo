@@ -7,6 +7,35 @@ export const fr = {
     login: "Connexion",
     cta: "Créer mon mariage",
     menu: "Menu",
+    skip: "Aller au contenu",
+    home: "Madéwo, accueil",
+    mainNav: "Navigation principale",
+    switchLabel: "English",
+    switchAria: "Read in English",
+  },
+  meta: {
+    homeTitle: "Madéwo — Je vais te marier",
+    homeDescription:
+      "Vos invitations, vos invités, votre grand jour. Tout au même endroit : carte d'invitation par IA, envoi WhatsApp, QR code personnel et contrôle d'entrée.",
+    pricingTitle: "Tarifs",
+    pricingDescription:
+      "Gratuit jusqu'à 20 invités, puis un paiement unique par mariage, par mobile money. Forfaits Essentiel, Standard et Premium.",
+    faqTitle: "Questions fréquentes",
+    faqDescription:
+      "WhatsApp, sécurité des QR codes, scanner hors ligne, confidentialité des photos, cagnotte, remboursement.",
+  },
+  addons: {
+    title: "Options à l'unité",
+    soon: "bientôt",
+    labels: {
+      AI_10: "10 générations IA",
+      GUESTS_100: "+100 invités",
+      TEMPLATE_PREMIUM: "Template premium",
+      PDF_HD: "Impression PDF haute définition",
+      POT_ESSENTIEL: "Cagnotte (forfait Essentiel)",
+    },
+    note: (rate: number, potLive: boolean) =>
+      `Cagnotte${potLive ? "" : " (bientôt disponible)"} : commission de ${rate} % sur chaque contribution, affichée à l'invité avant qu'il ne paie. Incluse à partir du forfait Standard, en option pour l'Essentiel. Mise à niveau possible à tout moment : vous ne payez que la différence.`,
   },
   hero: {
     eyebrow: "Invitations · Invités · Jour J",
@@ -202,6 +231,7 @@ export const fr = {
       },
     ],
     more: "Toutes les questions",
+    moreHref: "/faq",
   },
   finalCta: {
     title: "Votre grand jour mérite mieux que des cartes papier",

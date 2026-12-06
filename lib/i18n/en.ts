@@ -9,6 +9,35 @@ export const en: Dictionary = {
     login: "Log in",
     cta: "Plan my wedding",
     menu: "Menu",
+    skip: "Skip to content",
+    home: "Madéwo, home",
+    mainNav: "Main navigation",
+    switchLabel: "Français",
+    switchAria: "Lire en français",
+  },
+  meta: {
+    homeTitle: "Madéwo — I will marry you",
+    homeDescription:
+      "Your invitations, your guests, your big day. All in one place: AI invitation card, WhatsApp sending, personal QR code and door check-in.",
+    pricingTitle: "Pricing",
+    pricingDescription:
+      "Free for up to 20 guests, then a one-time payment per wedding with mobile money. Essential, Standard and Premium plans.",
+    faqTitle: "Frequently asked questions",
+    faqDescription:
+      "WhatsApp, QR code security, offline scanner, photo privacy, money pot, refunds.",
+  },
+  addons: {
+    title: "Add-ons",
+    soon: "soon",
+    labels: {
+      AI_10: "10 AI generations",
+      GUESTS_100: "+100 guests",
+      TEMPLATE_PREMIUM: "Premium template",
+      PDF_HD: "High-definition PDF print",
+      POT_ESSENTIEL: "Money pot (Essential plan)",
+    },
+    note: (rate: number, potLive: boolean) =>
+      `Money pot${potLive ? "" : " (coming soon)"}: ${rate}% fee on each contribution, shown to the guest before they pay. Included from the Standard plan, optional for Essential. Upgrade any time: you only pay the difference.`,
   },
   hero: {
     eyebrow: "Invitations · Guests · The big day",
@@ -203,6 +232,7 @@ export const en: Dictionary = {
       },
     ],
     more: "All questions",
+    moreHref: "/en/faq",
   },
   finalCta: {
     title: "Your big day deserves better than paper cards",

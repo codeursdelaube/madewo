@@ -513,7 +513,10 @@ export function Faq({
         </div>
         {limit && t.items.length > limit ? (
           <p className="mt-8 text-center">
-            <Link href="/faq" className="link link-secondary font-semibold">
+            <Link
+              href={t.moreHref}
+              className="link link-secondary font-semibold"
+            >
               {t.more}
             </Link>
           </p>

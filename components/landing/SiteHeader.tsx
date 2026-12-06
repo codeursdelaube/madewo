@@ -1,28 +1,35 @@
 import Link from "next/link";
-import type { Dictionary } from "@/lib/i18n";
 import { Logo } from "@/components/ui/Logo";
+import { type Dictionary, type Locale, localePath } from "@/lib/i18n";
+import { LanguageSwitch } from "./LanguageSwitch";
 
-export function SiteHeader({ t }: { t: Dictionary["nav"] }) {
+export function SiteHeader({
+  t,
+  locale = "fr",
+}: {
+  t: Dictionary["nav"];
+  locale?: Locale;
+}) {
   const links = [
-    { href: "/#fonctionnalites", label: t.features },
-    { href: "/tarifs", label: t.pricing },
-    { href: "/faq", label: t.faq },
+    { href: localePath(locale, "/#fonctionnalites"), label: t.features },
+    { href: localePath(locale, "/tarifs"), label: t.pricing },
+    { href: localePath(locale, "/faq"), label: t.faq },
   ];
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-base-300/60 bg-base-100/90 pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 md:px-8">
         <Link
-          href="/"
+          href={localePath(locale, "/")}
           className="flex items-center gap-2"
-          aria-label="Madéwo, accueil"
+          aria-label={t.home}
         >
           <Logo className="size-8" />
           <span className="font-script text-3xl text-primary">Madéwo</span>
         </Link>
 
         <nav
-          aria-label="Navigation principale"
+          aria-label={t.mainNav}
           className="hidden items-center gap-7 text-sm font-medium md:flex"
         >
           {links.map((l) => (
@@ -41,6 +48,12 @@ export function SiteHeader({ t }: { t: Dictionary["nav"] }) {
           >
             {t.login}
           </Link>
+          <LanguageSwitch
+            locale={locale}
+            label={t.switchLabel}
+            aria={t.switchAria}
+            className="rounded-full border border-base-300 px-3 py-1 text-xs font-semibold text-base-content/80 transition-colors hover:border-secondary hover:text-secondary"
+          />
         </nav>
 
         <div className="flex items-center gap-2">
@@ -79,6 +92,13 @@ export function SiteHeader({ t }: { t: Dictionary["nav"] }) {
                 <Link href="/connexion" prefetch={false}>
                   {t.login}
                 </Link>
+              </li>
+              <li>
+                <LanguageSwitch
+                  locale={locale}
+                  label={t.switchLabel}
+                  aria={t.switchAria}
+                />
               </li>
             </ul>
           </details>

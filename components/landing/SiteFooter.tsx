@@ -1,8 +1,14 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
-import type { Dictionary } from "@/lib/i18n";
+import { type Dictionary, type Locale, localePath } from "@/lib/i18n";
 
-export function SiteFooter({ t }: { t: Dictionary["footer"] }) {
+export function SiteFooter({
+  t,
+  locale = "fr",
+}: {
+  t: Dictionary["footer"];
+  locale?: Locale;
+}) {
   const whatsapp = process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP;
 
   return (
@@ -10,9 +16,9 @@ export function SiteFooter({ t }: { t: Dictionary["footer"] }) {
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-[1.4fr_1fr_1fr] md:px-8">
         <div>
           <Link
-            href="/"
+            href={localePath(locale, "/")}
             className="flex items-center gap-2"
-            aria-label="Madéwo, accueil"
+            aria-label="Madéwo"
           >
             <Logo className="size-9" />
             <span className="font-script text-4xl text-primary">Madéwo</span>
@@ -34,18 +40,18 @@ export function SiteFooter({ t }: { t: Dictionary["footer"] }) {
         </div>
 
         <nav aria-label="Liens utiles" className="flex flex-col gap-3 text-sm">
-          <Link href="/tarifs" className="link-hover py-1">
+          <Link
+            href={localePath(locale, "/tarifs")}
+            className="link-hover py-1"
+          >
             {t.pricing}
           </Link>
-          <Link href="/faq" className="link-hover py-1">
+          <Link href={localePath(locale, "/faq")} className="link-hover py-1">
             {t.faq}
           </Link>
         </nav>
 
-        <nav
-          aria-label="Informations légales"
-          className="flex flex-col gap-3 text-sm"
-        >
+        <nav aria-label={t.legal} className="flex flex-col gap-3 text-sm">
           <Link href="/cgu" className="link-hover py-1">
             {t.legal}
           </Link>
