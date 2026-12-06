@@ -7,6 +7,7 @@ const TABS = [
   { seg: null, href: "", label: "Aperçu" },
   { seg: "invites", href: "/invites", label: "Invités" },
   { seg: "carte", href: "/carte", label: "Carte" },
+  { seg: "organisation", href: "/organisation", label: "Organisation" },
   { seg: "jour-j", href: "/jour-j", label: "Jour J" },
   { seg: "cagnotte", href: "/cagnotte", label: "Cagnotte" },
 ] as const;
