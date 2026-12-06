@@ -5,6 +5,7 @@ import { MANAGERS, requireEventRole } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { guestLink } from "@/lib/links";
+import { asGuestLocale, intlLocale } from "@/lib/i18n/guest";
 import { invitationMessage, waLink } from "@/lib/whatsapp";
 import { markInvited } from "../actions";
 
@@ -34,6 +35,7 @@ async function Burst({ params }: { params: Promise<{ id: string }> }) {
       partnerTwoName: true,
       timezone: true,
       rsvpDeadline: true,
+      locale: true,
       subEvents: {
         orderBy: { startsAt: "asc" },
         take: 1,
@@ -48,10 +50,18 @@ async function Burst({ params }: { params: Promise<{ id: string }> }) {
   });
   if (event.status !== "ACTIVE") redirect(`/evenements/${id}/paiement`);
   const date = event.subEvents[0]
-    ? formatDate(event.subEvents[0].startsAt, event.timezone)
+    ? formatDate(
+        event.subEvents[0].startsAt,
+        event.timezone,
+        intlLocale(asGuestLocale(event.locale)),
+      )
     : undefined;
   const deadline = event.rsvpDeadline
-    ? formatDate(event.rsvpDeadline, event.timezone)
+    ? formatDate(
+        event.rsvpDeadline,
+        event.timezone,
+        intlLocale(asGuestLocale(event.locale)),
+      )
     : undefined;
   const items = event.guests.map((g) => ({
     id: g.id,
@@ -66,6 +76,7 @@ async function Burst({ params }: { params: Promise<{ id: string }> }) {
         link: guestLink(g.token),
         date,
         deadline,
+        locale: event.locale,
       }),
     ),
   }));

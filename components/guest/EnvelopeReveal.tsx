@@ -9,9 +9,13 @@ import { useState } from "react";
 export function EnvelopeReveal({
   children,
   initials,
+  openLabel = "Ouvrir l'invitation",
+  tapLabel = "Toucher pour ouvrir",
 }: {
   children: React.ReactNode;
   initials: string;
+  openLabel?: string;
+  tapLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -28,7 +32,7 @@ export function EnvelopeReveal({
           type="button"
           onClick={() => setOpen(true)}
           className="group absolute inset-x-0 top-[18%] mx-auto block aspect-[4/3] w-full cursor-pointer [perspective:900px]"
-          aria-label="Ouvrir l'invitation"
+          aria-label={openLabel}
         >
           {/* Corps */}
           <span className="absolute inset-0 rounded-xl bg-[#F3E2CF] shadow-2xl" />
@@ -40,7 +44,7 @@ export function EnvelopeReveal({
             {initials}
           </span>
           <span className="absolute inset-x-0 bottom-4 text-center text-sm font-semibold tracking-widest text-[#7A0F2B] uppercase">
-            Toucher pour ouvrir
+            {tapLabel}
           </span>
         </button>
       ) : null}

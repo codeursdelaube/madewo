@@ -6,6 +6,7 @@ import { MANAGERS, requireEventRole } from "@/lib/auth";
 import { defaultCardStyle } from "@/lib/card-style";
 import type { CardTexts } from "@/lib/cards/templates";
 import { formatDate, formatTime } from "@/lib/dates";
+import { asGuestLocale, intlLocale } from "@/lib/i18n/guest";
 import { db } from "@/lib/db";
 import { signedUrl } from "@/lib/storage";
 
@@ -47,6 +48,7 @@ async function Studio({ params }: { params: Promise<{ id: string }> }) {
       partnerOneName: true,
       partnerTwoName: true,
       city: true,
+      locale: true,
       timezone: true,
       subEvents: {
         orderBy: { startsAt: "asc" },
@@ -69,16 +71,23 @@ async function Studio({ params }: { params: Promise<{ id: string }> }) {
   });
   const card = event.cards[0];
   const first = event.subEvents[0];
+  // Textes de départ dans la langue des invitations (modifiables dans le studio).
+  const en = event.locale === "en";
+  const il = intlLocale(asGuestLocale(event.locale));
   const defaults: CardTexts = {
-    heading: "Ont la joie de vous inviter à leur mariage",
+    heading: en
+      ? "Joyfully invite you to their wedding"
+      : "Ont la joie de vous inviter à leur mariage",
     one: event.partnerOneName,
     two: event.partnerTwoName,
-    date: first ? formatDate(first.startsAt, event.timezone) : "",
+    date: first ? formatDate(first.startsAt, event.timezone, il) : "",
     time: first
-      ? `${formatTime(first.startsAt, event.timezone)}${event.city ? ` · ${event.city}` : ""}`
+      ? `${formatTime(first.startsAt, event.timezone, il)}${event.city ? ` · ${event.city}` : ""}`
       : "",
     venue: first?.venueName ?? "",
-    invite: "Votre présence nous honorerait",
+    invite: en
+      ? "Your presence would honour us"
+      : "Votre présence nous honorerait",
   };
   const [portrait, history] = await Promise.all([
     card?.portraitUrl ? signedUrl("cartes", card.portraitUrl) : null,

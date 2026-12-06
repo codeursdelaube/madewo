@@ -6,6 +6,7 @@ import { z } from "zod";
 import { FEATURES } from "@/config/features";
 import { db } from "@/lib/db";
 import { loadGuestByToken } from "@/lib/guest-page";
+import { guestDictionary } from "@/lib/i18n/guest";
 import { guestToken } from "@/lib/ids";
 import { getPaymentProvider } from "@/lib/payments";
 import { openCheckout, type PaymentMetadata } from "@/lib/payments/process";
@@ -26,20 +27,16 @@ export async function submitRsvp(
   formData: FormData,
 ): Promise<RsvpState> {
   const data = await loadGuestByToken(token);
-  if (!data) return { error: "Ce lien d'invitation n'est plus valide." };
+  if (!data) return { error: guestDictionary("fr").errors.invalidLink };
   const { guest } = data;
-  if (data.rsvpClosed) {
-    return {
-      error:
-        "La date limite de réponse est passée. Contactez les mariés directement.",
-    };
-  }
+  const t = guestDictionary(data.event.locale).errors;
+  if (data.rsvpClosed) return { error: t.deadline };
   const parsed = schema.safeParse({
     answer: formData.get("answer"),
     seats: formData.get("seats") ?? 1,
     message: formData.get("message") || undefined,
   });
-  if (!parsed.success) return { error: "Réponse invalide." };
+  if (!parsed.success) return { error: t.invalidAnswer };
   const { answer, seats, message } = parsed.data;
   await db.guest.update({
     where: { id: guest.id },

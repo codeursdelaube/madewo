@@ -290,3 +290,15 @@ export async function importGuests(
     overLimit,
   };
 }
+
+/** Langue des invitations (page invité, message WhatsApp, calendrier). */
+export async function setInvitationLocale(eventId: string, formData: FormData) {
+  await requireEventRole(eventId, MANAGERS);
+  const locale = z.enum(["fr", "en"]).safeParse(formData.get("locale"));
+  if (!locale.success) return;
+  await db.event.update({
+    where: { id: eventId },
+    data: { locale: locale.data },
+  });
+  revalidatePath(`/evenements/${eventId}`, "layout");
+}

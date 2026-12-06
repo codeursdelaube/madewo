@@ -17,16 +17,22 @@ export default function InvitationError({
   return (
     <ErrorScreen
       fullScreen={false}
-      title="Votre invitation arrive…"
+      title="Votre invitation arrive… · Your invitation is on its way…"
       text={
-        <p>
-          Elle n&apos;a pas pu s&apos;afficher, sans doute à cause du réseau.
-          Vérifiez votre connexion puis réessayez.
-        </p>
+        <>
+          <p>
+            Elle n&apos;a pas pu s&apos;afficher, sans doute à cause du réseau.
+            Vérifiez votre connexion puis réessayez.
+          </p>
+          <p className="mt-2" lang="en">
+            It could not load, probably because of the network. Check your
+            connection and try again.
+          </p>
+        </>
       }
       actions={
         <button type="button" onClick={() => retry()} className={primaryBtn}>
-          Réessayer
+          Réessayer · Try again
         </button>
       }
     />

@@ -7,6 +7,9 @@ import { formatDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { guestCapacity } from "@/lib/guests";
 import { guestLink } from "@/lib/links";
+import { InvitationLanguage } from "@/components/guests/InvitationLanguage";
+import { asGuestLocale, intlLocale } from "@/lib/i18n/guest";
+import { setInvitationLocale } from "./actions";
 import { invitationMessage, waLink } from "@/lib/whatsapp";
 import { markInvited } from "./actions";
 
@@ -34,6 +37,7 @@ async function Guests({ params }: { params: Promise<{ id: string }> }) {
       partnerTwoName: true,
       timezone: true,
       rsvpDeadline: true,
+      locale: true,
       subEvents: {
         orderBy: { startsAt: "asc" },
         take: 1,
@@ -57,10 +61,18 @@ async function Guests({ params }: { params: Promise<{ id: string }> }) {
   });
   const canSend = event.status === "ACTIVE";
   const date = event.subEvents[0]
-    ? formatDate(event.subEvents[0].startsAt, event.timezone)
+    ? formatDate(
+        event.subEvents[0].startsAt,
+        event.timezone,
+        intlLocale(asGuestLocale(event.locale)),
+      )
     : undefined;
   const deadline = event.rsvpDeadline
-    ? formatDate(event.rsvpDeadline, event.timezone)
+    ? formatDate(
+        event.rsvpDeadline,
+        event.timezone,
+        intlLocale(asGuestLocale(event.locale)),
+      )
     : undefined;
   const capacity = guestCapacity(event);
   const seats = event.guests.reduce((n, g) => n + g.seats, 0);
@@ -88,6 +100,7 @@ async function Guests({ params }: { params: Promise<{ id: string }> }) {
               link,
               date,
               deadline,
+              locale: event.locale,
             }),
           )
         : null,
@@ -126,6 +139,11 @@ async function Guests({ params }: { params: Promise<{ id: string }> }) {
           ) : null}
         </div>
       </div>
+
+      <InvitationLanguage
+        action={setInvitationLocale.bind(null, id)}
+        value={asGuestLocale(event.locale)}
+      />
 
       {!canSend ? (
         <p className="alert alert-warning alert-soft text-sm">

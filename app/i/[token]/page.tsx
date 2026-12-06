@@ -17,6 +17,8 @@ import { FEATURES } from "@/config/features";
 import { ContributeForm } from "@/components/pot/ContributeForm";
 import { formatXof, POT_COMMISSION_RATE } from "@/config/plans";
 import { db } from "@/lib/db";
+import { HtmlLang } from "@/components/landing/HtmlLang";
+import { asGuestLocale, guestDictionary, intlLocale } from "@/lib/i18n/guest";
 import { isMockPayments } from "@/lib/payments";
 import { submitRsvp, startContribution } from "./actions";
 
@@ -29,10 +31,13 @@ export async function generateMetadata({
   if (!data) return { ...base, title: "Invitation" };
   const { event, subEvents } = data;
   const first = subEvents[0];
-  const title = `${event.partnerOneName} & ${event.partnerTwoName} vous invitent`;
-  const description = first
-    ? `${formatDate(first.startsAt, event.timezone)}${event.city ? ` · ${event.city}` : ""} — ouvrez votre invitation personnelle.`
-    : "Ouvrez votre invitation personnelle.";
+  const g = guestDictionary(event.locale);
+  const title = g.metaTitle(event.partnerOneName, event.partnerTwoName);
+  const description = g.metaDescription(
+    first
+      ? `${formatDate(first.startsAt, event.timezone, intlLocale(asGuestLocale(event.locale)))}${event.city ? ` · ${event.city}` : ""}`
+      : "",
+  );
   return {
     ...base,
     title: { absolute: title },
@@ -64,9 +69,6 @@ export default function GuestInvitationPage({
       <Suspense fallback={<GuestSkeleton />}>
         <Invitation params={params} />
       </Suspense>
-      <p className="mt-12 flex items-center justify-center gap-2 text-xs text-base-content/60">
-        <Logo className="size-4" /> Invitation créée avec Madéwo
-      </p>
     </main>
   );
 }
@@ -106,18 +108,24 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
       ? await qrSvg(await guestQrValue(event, guest.shortCode))
       : null;
   const firstName = guest.name.split(/\s+/)[0];
+  const locale = asGuestLocale(event.locale);
+  const g = guestDictionary(locale);
+  const il = intlLocale(locale);
 
   return (
     <div className="mx-auto max-w-md">
+      {locale !== "fr" ? <HtmlLang lang={locale} /> : null}
       <p className="text-center text-sm text-base-content/75">
-        Cher·e {guest.name},
+        {g.dear(guest.name)}
       </p>
       <h1 className="mt-1 mb-6 text-center font-display text-3xl font-semibold text-primary">
-        vous êtes invité·e
+        {g.invited}
       </h1>
 
       <EnvelopeReveal
         initials={`${event.partnerOneName[0]}${event.partnerTwoName[0]}`}
+        openLabel={g.openEnvelope}
+        tapLabel={g.tapToOpen}
       >
         {card ? (
           <ScaledCard format="story" className="rounded-[1.2rem] shadow-2xl">
@@ -132,15 +140,15 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
         ) : (
           <InvitationCardPreview
             styleKey={defaultCardStyle(first?.kind)}
-            heading="Ont la joie de vous convier à leur mariage"
+            heading={g.defaultHeading}
             names={[event.partnerOneName, event.partnerTwoName]}
-            date={first ? formatDate(first.startsAt, tz) : ""}
+            date={first ? formatDate(first.startsAt, tz, il) : ""}
             time={
               first
-                ? `${formatTime(first.startsAt, tz)}${event.city ? ` · ${event.city}` : ""}`
+                ? `${formatTime(first.startsAt, tz, il)}${event.city ? ` · ${event.city}` : ""}`
                 : ""
             }
-            invite={`${firstName}, votre présence nous honorerait`}
+            invite={g.defaultInvite(firstName)}
           />
         )}
       </EnvelopeReveal>
@@ -150,7 +158,7 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
           id="programme"
           className="text-center font-display text-2xl font-semibold"
         >
-          Votre programme
+          {g.programme}
         </h2>
         <ol className="mt-4 grid gap-3">
           {subEvents.map((s) => {
@@ -166,15 +174,15 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
                   {s.name}
                 </p>
                 <p className="text-sm">
-                  {formatDate(s.startsAt, tz)} ·{" "}
-                  <strong>{formatTime(s.startsAt, tz)}</strong>
+                  {formatDate(s.startsAt, tz, il)} ·{" "}
+                  <strong>{formatTime(s.startsAt, tz, il)}</strong>
                 </p>
                 <p className="mt-1 text-sm text-base-content/80">
                   {s.venueName} — {s.address}
                 </p>
                 {s.dressCode ? (
                   <p className="mt-1 text-xs text-base-content/70">
-                    Tenue : {s.dressCode}
+                    {g.dressCode(s.dressCode)}
                   </p>
                 ) : null}
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -184,13 +192,13 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
                     rel="noopener noreferrer"
                     className="btn btn-outline btn-xs rounded-full"
                   >
-                    Itinéraire
+                    {g.directions}
                   </a>
                   <a
                     href={`/i/${token}/calendrier?ceremonie=${s.id}`}
                     className="btn btn-ghost btn-xs rounded-full"
                   >
-                    Ajouter au calendrier
+                    {g.addToCalendar}
                   </a>
                 </div>
               </li>
@@ -207,12 +215,17 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
           id="rsvp"
           className="mb-4 text-center font-display text-2xl font-semibold"
         >
-          Serez-vous des nôtres ?
+          {g.rsvpTitle}
         </h2>
         <RsvpForm
           action={submitRsvp.bind(null, token)}
           maxSeats={guest.seats}
           closed={closed}
+          labels={{
+            ...g.rsvp,
+            seats: g.rsvp.seats(guest.seats),
+            people: g.people(guest.rsvpSeats ?? guest.seats),
+          }}
           current={{
             rsvp: guest.rsvp,
             seats: guest.rsvpSeats,
@@ -221,7 +234,7 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
         />
         {event.rsvpDeadline && !closed ? (
           <p className="mt-3 text-center text-xs text-base-content/60">
-            Réponse souhaitée avant le {formatDate(event.rsvpDeadline, tz)}
+            {g.replyBefore(formatDate(event.rsvpDeadline, tz, il))}
           </p>
         ) : null}
       </section>
@@ -281,24 +294,23 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
           className="mt-10 overflow-hidden rounded-3xl bg-primary text-primary-content shadow-xl"
         >
           <div className="p-5 text-center">
-            <p className="eyebrow text-accent">Votre pass d&apos;entrée</p>
+            <p className="eyebrow text-accent">{g.passEyebrow}</p>
             <h2 id="pass" className="font-script text-4xl">
               {event.partnerOneName} &amp; {event.partnerTwoName}
             </h2>
             <p className="text-sm opacity-90">
-              {guest.name} · {guest.rsvpSeats ?? guest.seats} personne(s)
+              {guest.name} · {g.people(guest.rsvpSeats ?? guest.seats)}
             </p>
           </div>
           <div className="bg-white p-6">
             <div
               className="mx-auto w-full max-w-64"
               role="img"
-              aria-label="QR code personnel à présenter à l'entrée"
+              aria-label={g.qrAria}
               dangerouslySetInnerHTML={{ __html: qr }}
             />
             <p className="mt-3 text-center text-xs text-[#2B1A1D]/70">
-              Présentez ce code à l&apos;accueil. Il fonctionne même sans
-              connexion.
+              {g.qrHint}
             </p>
           </div>
           <div className="flex justify-center gap-2 p-4">
@@ -307,17 +319,20 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
               download
               className="btn btn-accent btn-sm rounded-full"
             >
-              Enregistrer le QR
+              {g.saveQr}
             </a>
             <a
               href={`/i/${token}/calendrier`}
               className="btn btn-ghost btn-sm rounded-full text-primary-content"
             >
-              Tout ajouter au calendrier
+              {g.addAllToCalendar}
             </a>
           </div>
         </section>
       ) : null}
+      <p className="mt-12 flex items-center justify-center gap-2 text-xs text-base-content/60">
+        <Logo className="size-4" /> {g.madeWith}
+      </p>
     </div>
   );
 }

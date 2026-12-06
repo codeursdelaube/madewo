@@ -26,6 +26,7 @@ export const loadGuestByToken = cache(async (token: string) => {
           status: true,
           timezone: true,
           rsvpDeadline: true,
+          locale: true,
           potEnabled: true,
           // La carte publiée ; à défaut, la dernière carte enregistrée (avec sa photo) :
           // un couple qui a oublié de « publier » ne doit pas envoyer une carte sans photo.

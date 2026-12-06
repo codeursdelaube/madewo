@@ -1,9 +1,12 @@
+import { guestDictionary } from "@/lib/i18n/guest";
+
 /** Lien wa.me avec message prérempli (envoi manuel, gratuit, sans API). */
 export function waLink(phoneE164: string | null | undefined, text: string) {
   const digits = (phoneE164 ?? "").replace(/\D/g, "");
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
+/** Message d'invitation, dans la langue choisie pour le mariage. */
 export function invitationMessage(opts: {
   guestName: string;
   one: string;
@@ -11,18 +14,18 @@ export function invitationMessage(opts: {
   link: string;
   date?: string;
   deadline?: string;
+  locale?: string;
 }) {
+  const w = guestDictionary(opts.locale).whatsapp;
   const first = opts.guestName.split(/\s+/)[0];
   return [
-    `Bonjour ${first} 🌹`,
+    w.hello(first),
     ``,
-    `${opts.one} & ${opts.two} ont la joie de vous inviter à leur mariage${opts.date ? ` le ${opts.date}` : ""}.`,
+    w.invite(opts.one, opts.two, opts.date),
     ``,
-    `Votre invitation personnelle (avec votre QR code d'entrée) :`,
+    w.link,
     opts.link,
     ``,
-    opts.deadline
-      ? `Merci de confirmer votre présence avant le ${opts.deadline}.`
-      : `Merci de confirmer votre présence en un clic.`,
+    opts.deadline ? w.deadline(opts.deadline) : w.confirm,
   ].join("\n");
 }

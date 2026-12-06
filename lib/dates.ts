@@ -72,13 +72,16 @@ export function formatDate(date: Date, timeZone: string, locale = "fr-FR") {
 }
 
 export function formatTime(date: Date, timeZone: string, locale = "fr-FR") {
-  return new Intl.DateTimeFormat(locale, {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-  })
-    .format(date)
-    .replace(":", " h ");
+  return (
+    new Intl.DateTimeFormat(locale, {
+      timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+    })
+      .format(date)
+      // « 15 h 30 » en français ; « 15:30 » ailleurs.
+      .replace(":", locale.startsWith("fr") ? " h " : ":")
+  );
 }
 
 export function formatShortDate(

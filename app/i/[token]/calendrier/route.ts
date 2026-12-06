@@ -1,4 +1,5 @@
 import { loadGuestByToken } from "@/lib/guest-page";
+import { guestDictionary } from "@/lib/i18n/guest";
 
 function ics(date: Date) {
   return date
@@ -24,6 +25,7 @@ export async function GET(
   if (!data) return new Response("Introuvable", { status: 404 });
   const only = new URL(request.url).searchParams.get("ceremonie");
   const subs = data.subEvents.filter((s) => !only || s.id === only);
+  const cal = guestDictionary(data.event.locale).calendar;
   const now = ics(new Date());
   const lines = [
     "BEGIN:VCALENDAR",
@@ -40,9 +42,9 @@ export async function GET(
       `DTSTAMP:${now}`,
       `DTSTART:${ics(s.startsAt)}`,
       `DTEND:${ics(end)}`,
-      `SUMMARY:${esc(`${s.name} — ${data.event.partnerOneName} & ${data.event.partnerTwoName}`)}`,
+      `SUMMARY:${esc(cal.summary(s.name, data.event.partnerOneName, data.event.partnerTwoName))}`,
       `LOCATION:${esc(`${s.venueName}, ${s.address}`)}`,
-      `DESCRIPTION:${esc(`Votre invitation : ${new URL(`/i/${token}`, request.url).toString()}`)}`,
+      `DESCRIPTION:${esc(cal.description(new URL(`/i/${token}`, request.url).toString()))}`,
       "BEGIN:VALARM",
       "TRIGGER:-PT3H",
       "ACTION:DISPLAY",

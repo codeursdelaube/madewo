@@ -8,6 +8,7 @@ export function RsvpForm({
   maxSeats,
   current,
   closed,
+  labels: t,
 }: {
   action: (prev: RsvpState, fd: FormData) => Promise<RsvpState>;
   maxSeats: number;
@@ -17,6 +18,20 @@ export function RsvpForm({
     message: string | null;
   };
   closed: boolean;
+  /** Textes déjà traduits (langue choisie par les mariés). */
+  labels: {
+    confirmed: string;
+    declined: string;
+    change: string;
+    closed: string;
+    group: string;
+    yes: string;
+    no: string;
+    seats: string;
+    people: string;
+    message: string;
+    send: string;
+  };
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const [answer, setAnswer] = useState<"YES" | "NO" | null>(
@@ -34,14 +49,10 @@ export function RsvpForm({
     return (
       <div className="text-center">
         <p className="font-display text-2xl font-semibold">
-          {current.rsvp === "YES"
-            ? "Vous avez confirmé votre présence 🎉"
-            : "Vous avez indiqué ne pas pouvoir venir"}
+          {current.rsvp === "YES" ? t.confirmed : t.declined}
         </p>
         {current.rsvp === "YES" && current.seats ? (
-          <p className="mt-1 text-sm text-base-content/75">
-            {current.seats} personne(s)
-          </p>
+          <p className="mt-1 text-sm text-base-content/75">{t.people}</p>
         ) : null}
         {!closed ? (
           <button
@@ -49,7 +60,7 @@ export function RsvpForm({
             className="btn btn-ghost btn-sm mt-3"
             onClick={() => setEditing(true)}
           >
-            Modifier ma réponse
+            {t.change}
           </button>
         ) : null}
       </div>
@@ -58,9 +69,7 @@ export function RsvpForm({
 
   if (closed)
     return (
-      <p className="text-center text-sm text-base-content/75">
-        Les réponses sont closes. Contactez directement les mariés.
-      </p>
+      <p className="text-center text-sm text-base-content/75">{t.closed}</p>
     );
 
   return (
@@ -69,7 +78,7 @@ export function RsvpForm({
       <div
         className="grid grid-cols-2 gap-3"
         role="radiogroup"
-        aria-label="Votre réponse"
+        aria-label={t.group}
       >
         <button
           type="button"
@@ -78,7 +87,7 @@ export function RsvpForm({
           onClick={() => setAnswer("YES")}
           className={`btn h-auto rounded-2xl py-4 ${answer === "YES" ? "btn-success" : "btn-outline"}`}
         >
-          Je serai là
+          {t.yes}
         </button>
         <button
           type="button"
@@ -87,14 +96,12 @@ export function RsvpForm({
           onClick={() => setAnswer("NO")}
           className={`btn h-auto rounded-2xl py-4 ${answer === "NO" ? "btn-error" : "btn-outline"}`}
         >
-          Je ne pourrai pas
+          {t.no}
         </button>
       </div>
       {answer === "YES" && maxSeats > 1 ? (
         <label className="block">
-          <span className="label mb-1 text-sm">
-            Nombre de personnes (jusqu&apos;à {maxSeats})
-          </span>
+          <span className="label mb-1 text-sm">{t.seats}</span>
           <select
             name="seats"
             defaultValue={current.seats ?? maxSeats}
@@ -111,9 +118,7 @@ export function RsvpForm({
         <input type="hidden" name="seats" value="1" />
       )}
       <label className="block">
-        <span className="label mb-1 text-sm">
-          Un mot pour les mariés (facultatif)
-        </span>
+        <span className="label mb-1 text-sm">{t.message}</span>
         <textarea
           name="message"
           defaultValue={current.message ?? ""}
@@ -135,7 +140,7 @@ export function RsvpForm({
         {pending ? (
           <span className="loading loading-spinner loading-sm" />
         ) : null}
-        Envoyer ma réponse
+        {t.send}
       </button>
     </form>
   );
