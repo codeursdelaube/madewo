@@ -1,23 +1,69 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8E1434"/>
-      <stop offset="1" stop-color="#5E0A20"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#A50D2A"/>
+      <stop offset="1" stop-color="#6B0719"/>
     </linearGradient>
     <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#F1DEB0"/>
-      <stop offset=".5" stop-color="#C9A45C"/>
-      <stop offset="1" stop-color="#9C7A3A"/>
+      <stop offset="0" stop-color="#FCE7B0"/>
+      <stop offset=".45" stop-color="#E9B867"/>
+      <stop offset="1" stop-color="#B97B2E"/>
     </linearGradient>
+    <linearGradient id="goldRing" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBE2A4"/>
+      <stop offset=".5" stop-color="#E3A653"/>
+      <stop offset="1" stop-color="#F4CB83"/>
+    </linearGradient>
+    <radialGradient id="ruby" cx=".38" cy=".32" r=".75">
+      <stop offset="0" stop-color="#FF6B7D"/>
+      <stop offset=".45" stop-color="#E0102E"/>
+      <stop offset="1" stop-color="#8E0418"/>
+    </radialGradient>
+    <clipPath id="frontTop">
+      <rect x="222" y="150" width="120" height="110"/>
+    </clipPath>
   </defs>
+
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <circle cx="212" cy="276" r="92" fill="none" stroke="url(#gold)" stroke-width="26"/>
-  <circle cx="300" cy="276" r="92" fill="none" stroke="url(#gold)" stroke-width="26"/>
-  
-  <!-- pierre sur l'anneau -->
-  <g transform="translate(300 176)">
-    <path d="M-34 -12 -18 -34H18L34 -12 0 30Z" fill="#C8102E" stroke="#F1DEB0" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M-34 -12H34M-18 -34-8 -12 0 30 8 -12 18 -34" fill="none" stroke="#F1DEB0" stroke-width="3" stroke-linejoin="round" opacity=".8"/>
-    <path d="M-18 -34-8 -12H8L18 -34Z" fill="#E0465E"/>
+
+  <!-- Ornement du haut : losange et deux arabesques -->
+  <path d="M256 44 274 66 256 88 238 66Z" fill="url(#gold)"/>
+  <path d="M256 132C230 92 150 76 74 150 154 108 222 104 256 132Z" fill="url(#gold)"/>
+  <path d="M256 132C282 92 362 76 438 150 358 108 290 104 256 132Z" fill="url(#gold)"/>
+
+  <!-- Alliance de droite (derrière) -->
+  <g transform="rotate(-8 334 292)">
+    <ellipse cx="334" cy="292" rx="114" ry="108" fill="none" stroke="url(#goldRing)" stroke-width="32"/>
+    <ellipse cx="334" cy="292" rx="98" ry="92" fill="none" stroke="#B5772A" stroke-width="5" opacity=".55"/>
   </g>
+  <!-- Alliance de gauche (devant en bas) -->
+  <g transform="rotate(6 178 304)">
+    <ellipse cx="178" cy="304" rx="114" ry="106" fill="none" stroke="url(#goldRing)" stroke-width="32"/>
+    <ellipse cx="178" cy="304" rx="98" ry="90" fill="none" stroke="#B5772A" stroke-width="5" opacity=".55"/>
+  </g>
+  <!-- L'alliance de droite repasse devant en haut : les anneaux sont entrelacés -->
+  <g clip-path="url(#frontTop)">
+    <g transform="rotate(-8 334 292)">
+      <ellipse cx="334" cy="292" rx="114" ry="108" fill="none" stroke="url(#goldRing)" stroke-width="32"/>
+      <ellipse cx="334" cy="292" rx="98" ry="92" fill="none" stroke="#B5772A" stroke-width="5" opacity=".55"/>
+    </g>
+  </g>
+
+  <!-- Rubis serti sur l'alliance de droite -->
+  <g transform="translate(330 176)">
+    <circle r="34" fill="url(#gold)"/>
+    <circle r="27" fill="url(#ruby)"/>
+    <path d="M-14-8-4-18H6L16-8 6 4H-4Z" fill="#FF8A98" opacity=".55"/>
+    <circle cx="-25" cy="-20" r="6" fill="#F7D48E"/>
+    <circle cx="25" cy="-20" r="6" fill="#F7D48E"/>
+    <circle cx="-25" cy="20" r="6" fill="#F7D48E"/>
+    <circle cx="25" cy="20" r="6" fill="#F7D48E"/>
+  </g>
+
+  <!-- Filet du bas : deux traits et trois losanges -->
+  <rect x="62" y="455" width="132" height="6" rx="3" fill="url(#gold)"/>
+  <rect x="318" y="455" width="132" height="6" rx="3" fill="url(#gold)"/>
+  <path d="M204 458 214 448 224 458 214 468Z" fill="url(#gold)"/>
+  <path d="M288 458 298 448 308 458 298 468Z" fill="url(#gold)"/>
+  <path d="M256 432 274 458 256 484 238 458Z" fill="url(#gold)"/>
 </svg>

@@ -40,6 +40,6 @@ export async function qrSvg(
   if (!size) return svg;
   const box = size * 0.24;
   const pos = (size - box) / 2;
-  const logo = `<g transform="translate(${pos} ${pos})"><rect width="${box}" height="${box}" rx="${box * 0.22}" fill="#7A0F2B" stroke="#FFFFFF" stroke-width="${box * 0.08}"/><circle cx="${box * 0.41}" cy="${box * 0.55}" r="${box * 0.19}" fill="none" stroke="#C9A45C" stroke-width="${box * 0.06}"/><circle cx="${box * 0.59}" cy="${box * 0.55}" r="${box * 0.19}" fill="none" stroke="#C9A45C" stroke-width="${box * 0.06}"/></g>`;
+  const logo = `<g transform="translate(${pos} ${pos})"><rect width="${box}" height="${box}" rx="${box * 0.22}" fill="#7A0F2B" stroke="#FFFFFF" stroke-width="${box * 0.08}"/><circle cx="${box * 0.41}" cy="${box * 0.55}" r="${box * 0.19}" fill="none" stroke="#C9A45C" stroke-width="${box * 0.06}"/><circle cx="${box * 0.59}" cy="${box * 0.55}" r="${box * 0.19}" fill="none" stroke="#C9A45C" stroke-width="${box * 0.06}"/><circle cx="${box * 0.59}" cy="${box * 0.35}" r="${box * 0.075}" fill="#E0102E" stroke="#F1DEB0" stroke-width="${box * 0.025}"/></g>`;
   return svg.replace("</svg>", `${logo}</svg>`);
 }
