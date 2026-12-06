@@ -7,7 +7,10 @@ import { db } from "@/lib/db";
 import { guestLink } from "@/lib/links";
 import { asGuestLocale, intlLocale } from "@/lib/i18n/guest";
 import { invitationMessage, waLink } from "@/lib/whatsapp";
-import { markInvited } from "../actions";
+import { AutoSender } from "@/components/guests/AutoSender";
+import { planAllows } from "@/lib/plan-features";
+import { autoSendAvailable } from "@/lib/whatsapp-auto/jobs";
+import { autoSendInvitations, markInvited, setAutoReminders } from "../actions";
 
 export default function BurstPage({
   params,
@@ -31,6 +34,8 @@ async function Burst({ params }: { params: Promise<{ id: string }> }) {
     where: { id },
     select: {
       status: true,
+      plan: true,
+      autoReminders: true,
       partnerOneName: true,
       partnerTwoName: true,
       timezone: true,
@@ -80,11 +85,52 @@ async function Burst({ params }: { params: Promise<{ id: string }> }) {
       }),
     ),
   }));
+  const auto = autoSendAvailable(event.plan);
   return (
-    <BurstSender
-      items={items}
-      backHref={`/evenements/${id}/invites`}
-      markInvited={markInvited.bind(null, id)}
-    />
+    <div className="grid gap-6">
+      {auto ? (
+        <section className="grid gap-4 rounded-box border border-success/40 bg-base-100 p-5">
+          <h2 className="font-display text-2xl font-semibold">
+            Envoi automatique
+          </h2>
+          <AutoSender
+            action={autoSendInvitations.bind(null, id)}
+            pending={items.length}
+          />
+          <form
+            action={setAutoReminders.bind(null, id)}
+            className="flex flex-wrap items-center gap-3 border-t border-base-300 pt-4"
+          >
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="enabled"
+                defaultChecked={event.autoReminders}
+                className="checkbox checkbox-success checkbox-sm"
+              />
+              Rappels automatiques : relance à J-14 des invités sans réponse,
+              puis J-7, J-1 et le matin même (avec l&apos;itinéraire).
+            </label>
+            <button
+              type="submit"
+              className="btn btn-outline btn-xs rounded-full"
+            >
+              Enregistrer
+            </button>
+          </form>
+        </section>
+      ) : planAllows(event.plan, "souvenirs") ? (
+        <p className="alert alert-info alert-soft text-sm">
+          L&apos;envoi automatique et les rappels arrivent bientôt sur votre
+          forfait Premium. En attendant, l&apos;envoi en rafale ci-dessous reste
+          disponible.
+        </p>
+      ) : null}
+      <BurstSender
+        items={items}
+        backHref={`/evenements/${id}/invites`}
+        markInvited={markInvited.bind(null, id)}
+      />
+    </div>
   );
 }

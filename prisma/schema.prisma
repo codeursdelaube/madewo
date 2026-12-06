@@ -93,6 +93,8 @@ model Event {
   qrSecretVersion Int         @default(1)
   /// Case « Activer la cagnotte ».
   potEnabled      Boolean     @default(false)
+  /// Rappels WhatsApp automatiques (J-14, J-7, J-1, matin) — Premium, serveur WhatsApp requis.
+  autoReminders   Boolean     @default(false)
   rsvpDeadline    DateTime?
   locale          String      @default("fr")
   timezone        String      @default("Africa/Lome")
@@ -114,6 +116,7 @@ model Event {
   vendors     Vendor[]
   wishes      Wish[]
   photos      AlbumPhoto[]
+  messages    MessageLog[]
 
   @@index([createdById])
   @@index([status])
@@ -188,6 +191,7 @@ model Guest {
   scans  Scan[]
   wishes Wish[]
   photos AlbumPhoto[]
+  messages MessageLog[]
 
   @@unique([eventId, phone])
   @@unique([eventId, shortCode])
@@ -426,4 +430,24 @@ model AlbumPhoto {
 
   @@index([eventId, createdAt])
   @@map("album_photos")
+}
+
+/// Messages WhatsApp envoyés automatiquement : un seul envoi par invité et par type.
+model MessageLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  eventId   String   @db.Uuid
+  guestId   String   @db.Uuid
+  /// INVITATION | RSVP_J14 | J7 | J1 | JOUR_J
+  kind      String
+  /// SENT | FAILED
+  status    String
+  error     String?
+  createdAt DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guest Guest @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@unique([guestId, kind])
+  @@index([eventId, createdAt])
+  @@map("message_logs")
 }

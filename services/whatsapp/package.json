@@ -1,0 +1,17 @@
+{
+  "name": "madewo-whatsapp",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Service WhatsApp de Madéwo (Baileys) : envoi des invitations et rappels automatiques.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@hapi/boom": "^10.0.1",
+    "@whiskeysockets/baileys": "^7.1.0",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4"
+  }
+}

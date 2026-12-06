@@ -69,6 +69,26 @@ const fr = {
 Merci d'avoir été à nos côtés pour notre mariage. Votre présence a rendu cette journée encore plus belle.
 
 ${one} & ${two}`,
+  reminders: {
+    rsvp: (first: string, one: string, two: string, date: string, link: string) =>
+      `Bonjour ${first} 🌹
+
+Nous n'avons pas encore reçu votre réponse pour le mariage de ${one} & ${two} (${date}). Répondez en un clic : ${link}`,
+    week: (first: string, one: string, two: string, date: string, link: string) =>
+      `Bonjour ${first} ✨
+
+Plus qu'une semaine avant le mariage de ${one} & ${two} (${date}) ! Votre invitation et votre QR code d'entrée : ${link}`,
+    eve: (first: string, time: string, venue: string, link: string) =>
+      `Bonsoir ${first} 🌹
+
+C'est demain ! Rendez-vous à ${time} — ${venue}. Gardez votre QR code à portée de main : ${link}`,
+    day: (first: string, time: string, venue: string, maps: string, link: string) =>
+      `Bonjour ${first} 💍
+
+C'est aujourd'hui ! ${time} — ${venue}.
+Itinéraire : ${maps}
+Votre QR code d'entrée : ${link}`,
+  },
   rsvp: {
     confirmed: "Vous avez confirmé votre présence 🎉",
     declined: "Vous avez indiqué ne pas pouvoir venir",
@@ -156,6 +176,26 @@ const en: GuestDictionary = {
 Thank you for being with us on our wedding day. Your presence made it even more beautiful.
 
 ${one} & ${two}`,
+  reminders: {
+    rsvp: (first: string, one: string, two: string, date: string, link: string) =>
+      `Hello ${first} 🌹
+
+We have not received your answer yet for ${one} & ${two}'s wedding (${date}). Reply in one tap: ${link}`,
+    week: (first: string, one: string, two: string, date: string, link: string) =>
+      `Hello ${first} ✨
+
+Only one week until ${one} & ${two}'s wedding (${date})! Your invitation and entry QR code: ${link}`,
+    eve: (first: string, time: string, venue: string, link: string) =>
+      `Good evening ${first} 🌹
+
+It's tomorrow! See you at ${time} — ${venue}. Keep your QR code handy: ${link}`,
+    day: (first: string, time: string, venue: string, maps: string, link: string) =>
+      `Hello ${first} 💍
+
+It's today! ${time} — ${venue}.
+Directions: ${maps}
+Your entry QR code: ${link}`,
+  },
   rsvp: {
     confirmed: "You have confirmed your attendance 🎉",
     declined: "You said you can't make it",

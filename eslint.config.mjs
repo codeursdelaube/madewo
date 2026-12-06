@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Fichiers générés
     "public/sw.js",
     "lib/generated/**",
+    // Service WhatsApp séparé (déployé à part)
+    "services/**",
   ]),
 ]);
 

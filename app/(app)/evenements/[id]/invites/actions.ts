@@ -302,3 +302,26 @@ export async function setInvitationLocale(eventId: string, formData: FormData) {
   });
   revalidatePath(`/evenements/${eventId}`, "layout");
 }
+
+/** Envoi automatique d'un lot d'invitations (Premium, serveur WhatsApp configuré). */
+export async function autoSendInvitations(eventId: string) {
+  await requireEventRole(eventId, MANAGERS);
+  const { sendInvitationBatch } = await import("@/lib/whatsapp-auto/jobs");
+  try {
+    const result = await sendInvitationBatch(eventId, 5);
+    revalidatePath(`/evenements/${eventId}/invites`);
+    return { ok: true as const, ...result };
+  } catch (e) {
+    return { ok: false as const, error: (e as Error).message };
+  }
+}
+
+/** Active ou coupe les rappels automatiques (propriétaire ou coorganisateur). */
+export async function setAutoReminders(eventId: string, formData: FormData) {
+  await requireEventRole(eventId, MANAGERS);
+  await db.event.update({
+    where: { id: eventId },
+    data: { autoReminders: formData.get("enabled") === "on" },
+  });
+  revalidatePath(`/evenements/${eventId}/invites/envoi`);
+}
