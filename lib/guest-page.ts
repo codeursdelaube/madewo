@@ -27,9 +27,10 @@ export const loadGuestByToken = cache(async (token: string) => {
           timezone: true,
           rsvpDeadline: true,
           potEnabled: true,
+          // La carte publiée ; à défaut, la dernière carte enregistrée (avec sa photo) :
+          // un couple qui a oublié de « publier » ne doit pas envoyer une carte sans photo.
           cards: {
-            where: { isPublished: true },
-            orderBy: { updatedAt: "desc" },
+            orderBy: [{ isPublished: "desc" }, { updatedAt: "desc" }],
             take: 1,
             select: {
               id: true,
@@ -37,6 +38,7 @@ export const loadGuestByToken = cache(async (token: string) => {
               texts: true,
               renders: true,
               portraitUrl: true,
+              updatedAt: true,
             },
           },
         },

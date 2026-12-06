@@ -378,7 +378,7 @@ export function Pricing({
           </p>
         </Reveal>
 
-        <ul className="mt-14 grid items-stretch gap-6 lg:grid-cols-3">
+        <ul className="mt-14 grid items-stretch gap-6 md:grid-cols-2 xl:grid-cols-4">
           {PLANS.map((plan, i) => (
             <li key={plan.key}>
               <Reveal
@@ -399,18 +399,26 @@ export function Pricing({
                 </h3>
                 <p className="mt-4 flex items-baseline gap-2">
                   <span className="font-display text-4xl font-bold">
-                    <Counter
-                      to={plan.price}
-                      from={Math.round(plan.price * 0.6)}
-                      duration={1.2}
-                    />
+                    {plan.price === 0 ? (
+                      "0"
+                    ) : (
+                      <Counter
+                        to={plan.price}
+                        from={Math.round(plan.price * 0.6)}
+                        duration={1.2}
+                      />
+                    )}
                   </span>
                   <span className="text-sm font-semibold">FCFA</span>
                 </p>
-                <p className="text-sm text-base-content/70">{t.perEvent}</p>
+                <p className="text-sm text-base-content/70">
+                  {plan.price === 0 ? t.noPayment : t.perEvent}
+                </p>
                 <ul className="mt-6 space-y-2.5 text-sm">
                   <li className="font-semibold">{t.guests(plan.guestLimit)}</li>
-                  <li className="font-semibold">{t.ai(plan.aiGenerations)}</li>
+                  <li className="font-semibold">
+                    {plan.aiGenerations ? t.ai(plan.aiGenerations) : t.noAi}
+                  </li>
                   {plan.features.map((f) => (
                     <li key={f} className="flex gap-2">
                       <span className="text-accent" aria-hidden="true">
@@ -429,9 +437,9 @@ export function Pricing({
                   prefetch={false}
                   href={`/evenements/nouveau?forfait=${plan.key.toLowerCase()}`}
                   className={`btn mt-8 rounded-full ${plan.highlighted ? "btn-secondary" : "btn-outline btn-primary"}`}
-                  aria-label={`${t.choose} ${plan.name}, ${formatXof(plan.price)}`}
+                  aria-label={`${plan.price ? t.choose : t.startFree} ${plan.name}, ${plan.price ? formatXof(plan.price) : t.free}`}
                 >
-                  {t.choose} {plan.name}
+                  {plan.price ? `${t.choose} ${plan.name}` : t.startFree}
                 </Link>
               </Reveal>
             </li>

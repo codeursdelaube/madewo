@@ -10,7 +10,7 @@ export default function NouvelEvenementPage() {
         Créer mon mariage
       </h1>
       <p className="mt-1 mb-6 text-sm text-base-content/75">
-        Gratuit jusqu&apos;à l&apos;envoi des invitations. Trois étapes, deux
+        Gratuit jusqu&apos;à 20 invités. Trois étapes, deux
         minutes.
       </p>
       <CreateEventWizard />

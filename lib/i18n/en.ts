@@ -159,12 +159,16 @@ export const en: Dictionary = {
     eyebrow: "Pricing",
     title: "One payment per wedding",
     subtitle:
-      "No subscription. Pay with mobile money: your wedding goes live as soon as the payment is confirmed.",
+      "Start free with up to 20 guests. Beyond that, a one-time mobile money payment, no subscription.",
     recommended: "Recommended",
     guests: (n: number | null) =>
       n === null ? "Unlimited guests" : `Up to ${n} guests`,
     ai: (n: number) => `${n} AI portrait generations`,
     choose: "Choose",
+    free: "Free",
+    noAi: "Your photo, no AI",
+    startFree: "Get started",
+    noPayment: "no payment",
     perEvent: "per event",
     note: "Prices in CFA francs, one-time payment. Add-ons: AI generations, extra guests, premium templates, high-definition PDF.",
     methods: "Accepted payment methods",
@@ -202,7 +206,7 @@ export const en: Dictionary = {
   },
   finalCta: {
     title: "Your big day deserves better than paper cards",
-    text: "Create your wedding in minutes. You only pay when you activate the invitations.",
+    text: "Create your wedding in minutes. Free for up to 20 guests, no card needed.",
     cta: "Plan my wedding",
   },
   footer: {

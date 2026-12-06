@@ -158,12 +158,16 @@ export const fr = {
     eyebrow: "Tarifs",
     title: "Un seul paiement par mariage",
     subtitle:
-      "Pas d'abonnement. Payez par mobile money : votre mariage est actif dès la confirmation du paiement.",
+      "Commencez gratuitement jusqu'à 20 invités. Au-delà, un paiement unique par mobile money, sans abonnement.",
     recommended: "Recommandé",
     guests: (n: number | null) =>
       n === null ? "Invités illimités" : `Jusqu'à ${n} invités`,
     ai: (n: number) => `${n} générations de portrait IA`,
     choose: "Choisir",
+    free: "Gratuit",
+    noAi: "Votre photo, sans IA",
+    startFree: "Commencer",
+    noPayment: "sans paiement",
     perEvent: "par événement",
     note: "Prix en FCFA, paiement unique. Options à l'unité : générations IA, invités supplémentaires, templates premium, PDF haute définition.",
     methods: "Moyens de paiement acceptés",
@@ -201,7 +205,7 @@ export const fr = {
   },
   finalCta: {
     title: "Votre grand jour mérite mieux que des cartes papier",
-    text: "Créez votre mariage en quelques minutes. Vous ne payez qu'au moment d'activer les invitations.",
+    text: "Créez votre mariage en quelques minutes. Gratuit jusqu'à 20 invités, sans carte bancaire.",
     cta: "Créer mon mariage",
   },
   footer: {

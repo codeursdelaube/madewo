@@ -16,7 +16,11 @@ import { db } from "@/lib/db";
 import { SUB_EVENT_KINDS, WEDDING_TYPES } from "@/lib/events";
 import { eventSlug, guestToken, shortCode } from "@/lib/ids";
 import { getPaymentProvider } from "@/lib/payments";
-import { openCheckout, type PaymentMetadata } from "@/lib/payments/process";
+import {
+  openCheckout,
+  planEntitlements,
+  type PaymentMetadata,
+} from "@/lib/payments/process";
 import { e164Schema, toE164 } from "@/lib/phone";
 import { requestOrigin } from "@/lib/request";
 
@@ -208,6 +212,40 @@ export async function startPlanCheckout(
   formData: FormData,
 ): Promise<FormState> {
   const { user } = await requireEventRole(eventId, OWNER_ONLY);
+
+  // Offre gratuite : activée sans paiement, si la liste tient dans la limite.
+  if (formData.get("plan") === "GRATUIT") {
+    const free = PLANS.find((p) => p.key === "GRATUIT")!;
+    const event = await db.event.findUniqueOrThrow({
+      where: { id: eventId },
+      select: {
+        status: true,
+        plan: true,
+        _count: { select: { guests: true } },
+      },
+    });
+    if (event.plan || event.status !== "DRAFT")
+      return { error: "Un forfait est déjà actif sur ce mariage." };
+    if (event._count.guests > free.guestLimit!)
+      return {
+        error: `L'offre gratuite est limitée à ${free.guestLimit} invités : retirez-en ou choisissez un forfait.`,
+      };
+    const ent = planEntitlements("GRATUIT");
+    // Conditionnel sur DRAFT : deux clics simultanés n'activent qu'une fois.
+    await db.event.updateMany({
+      where: { id: eventId, status: "DRAFT", plan: null },
+      data: {
+        status: "ACTIVE",
+        plan: "GRATUIT",
+        guestLimit: ent.guestLimit,
+        aiQuota: ent.aiQuota,
+        activatedAt: new Date(),
+      },
+    });
+    revalidatePath(`/evenements/${eventId}`, "layout");
+    redirect(`/evenements/${eventId}`);
+  }
+
   const phone =
     toE164(
       String(formData.get("phone") ?? ""),

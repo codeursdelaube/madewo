@@ -71,8 +71,8 @@ async function EventList() {
           Aucun mariage pour l&apos;instant
         </p>
         <p className="mt-2 text-sm text-base-content/75">
-          Créez votre premier événement : c&apos;est gratuit jusqu&apos;à
-          l&apos;envoi des invitations.
+          Créez votre premier événement : c&apos;est gratuit jusqu&apos;à 20
+          invités.
         </p>
         <Link
           href="/evenements/nouveau"

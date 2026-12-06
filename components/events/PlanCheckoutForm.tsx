@@ -21,11 +21,15 @@ export function PlanCheckoutForm({
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const currentPrice = PLANS.find((p) => p.key === currentPlan)?.price ?? 0;
-  const available = PLANS.filter((p) => p.price > currentPrice);
+  // L'offre gratuite n'est proposée qu'à un mariage sans forfait.
+  const available = PLANS.filter(
+    (p) => p.price > currentPrice || (p.price === 0 && !currentPlan),
+  );
   const [plan, setPlan] = useState<PlanKey | undefined>(
     available.find((p) => p.highlighted)?.key ?? available[0]?.key,
   );
   const selected = PLANS.find((p) => p.key === plan);
+  const free = selected?.price === 0;
 
   if (!available.length) {
     return (
@@ -40,7 +44,7 @@ export function PlanCheckoutForm({
       <div
         role="radiogroup"
         aria-label="Forfait"
-        className="grid gap-3 sm:grid-cols-3"
+        className={`grid gap-3 ${available.length > 3 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}
       >
         {available.map((p) => (
           <label
@@ -64,7 +68,7 @@ export function PlanCheckoutForm({
               {p.name}
             </span>
             <span className="block text-lg font-semibold text-primary">
-              {formatXof(p.price - currentPrice)}
+              {p.price === 0 ? "Gratuit" : formatXof(p.price - currentPrice)}
             </span>
             {currentPrice ? (
               <span className="block text-xs text-base-content/60">
@@ -75,7 +79,11 @@ export function PlanCheckoutForm({
               <li>
                 {p.guestLimit ? `${p.guestLimit} invités` : "Invités illimités"}
               </li>
-              <li>{p.aiGenerations} portraits IA</li>
+              <li>
+                {p.aiGenerations
+                  ? `${p.aiGenerations} portraits IA`
+                  : "Votre photo, sans IA"}
+              </li>
               <li>
                 {p.potIncluded ? "Cagnotte incluse" : "Cagnotte en option"}
               </li>
@@ -84,7 +92,11 @@ export function PlanCheckoutForm({
         ))}
       </div>
 
-      <fieldset className="rounded-box border border-base-300 bg-base-100 p-4">
+      <fieldset
+        className="rounded-box border border-base-300 bg-base-100 p-4"
+        hidden={free}
+        disabled={free}
+      >
         <legend className="px-1 text-sm font-semibold">
           Numéro mobile money
         </legend>
@@ -120,7 +132,7 @@ export function PlanCheckoutForm({
         ) : null}
       </fieldset>
 
-      {simulated ? (
+      {simulated && !free ? (
         <p className="alert alert-warning alert-soft text-sm">
           Mode simulation : aucun argent réel n&apos;est débité. Le paiement
           réel sera branché avant le lancement.
@@ -140,11 +152,14 @@ export function PlanCheckoutForm({
         {pending ? (
           <span className="loading loading-spinner loading-sm" />
         ) : null}
-        Payer {selected ? formatXof(selected.price - currentPrice) : ""}
+        {free
+          ? "Activer gratuitement"
+          : `Payer ${selected ? formatXof(selected.price - currentPrice) : ""}`}
       </button>
       <p className="text-center text-xs text-base-content/60">
-        Le forfait est activé dès la confirmation de l&apos;opérateur, en
-        général en moins d&apos;une minute.
+        {free
+          ? "Jusqu'à 20 invités. Vous pourrez passer à un forfait supérieur à tout moment."
+          : "Le forfait est activé dès la confirmation de l'opérateur, en général en moins d'une minute."}
       </p>
     </form>
   );

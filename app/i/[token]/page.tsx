@@ -43,7 +43,10 @@ export async function generateMetadata({
       type: "website",
       images: [
         {
-          url: event.cards.length ? `/i/${token}/og` : "/hero/hero-kente.jpg",
+          // ?v= change à chaque modification de la carte : WhatsApp garde sinon l'ancien aperçu.
+          url: event.cards.length
+            ? `/i/${token}/og?v=${event.cards[0].updatedAt.getTime().toString(36)}`
+            : "/hero/hero-kente.jpg",
           width: 1200,
           height: 630,
           alt: title,

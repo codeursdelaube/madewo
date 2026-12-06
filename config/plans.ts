@@ -3,7 +3,7 @@
  * Modifier ici uniquement : la landing, la page tarifs et le paiement lisent cette config.
  * Montants en FCFA (XOF), entiers.
  */
-export type PlanKey = "ESSENTIEL" | "STANDARD" | "PREMIUM";
+export type PlanKey = "GRATUIT" | "ESSENTIEL" | "STANDARD" | "PREMIUM";
 
 export type PlanConfig = {
   key: PlanKey;
@@ -21,6 +21,24 @@ export type PlanConfig = {
 };
 
 export const PLANS: PlanConfig[] = [
+  {
+    // Offre d'essai : activée sans paiement, limitée à 20 invités.
+    key: "GRATUIT",
+    name: "Gratuit",
+    price: 0,
+    currency: "XOF",
+    guestLimit: 20,
+    aiGenerations: 0,
+    scanAgents: 1,
+    potIncluded: false,
+    features: [
+      "Carte d'invitation (votre photo)",
+      "Envoi WhatsApp manuel",
+      "RSVP en temps réel",
+      "QR code personnel par invité",
+      "1 agent de scan",
+    ],
+  },
   {
     key: "ESSENTIEL",
     name: "Essentiel",

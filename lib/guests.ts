@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { shortCode } from "@/lib/ids";
 
 /** Invités qu'on peut préparer avant d'activer un forfait. */
-export const DRAFT_GUEST_LIMIT = 30;
+/** En brouillon, on prépare au plus autant d'invités que l'offre gratuite. */
+export const DRAFT_GUEST_LIMIT = 20;
 
 export function guestCapacity(event: { status: string; guestLimit: number }) {
   return event.status === "DRAFT"
