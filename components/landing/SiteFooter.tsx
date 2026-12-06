@@ -49,6 +49,9 @@ export function SiteFooter({
           <Link href={localePath(locale, "/faq")} className="link-hover py-1">
             {t.faq}
           </Link>
+          <Link href="/guides" className="link-hover py-1">
+            {t.guides}
+          </Link>
         </nav>
 
         <nav aria-label={t.legal} className="flex flex-col gap-3 text-sm">

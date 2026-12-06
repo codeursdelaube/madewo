@@ -246,6 +246,7 @@ export const en: Dictionary = {
     privacy: "Privacy",
     pricing: "Pricing",
     faq: "FAQ",
+    guides: "Wedding guides (FR)",
     rights: "All rights reserved.",
   },
 };

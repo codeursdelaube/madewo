@@ -245,6 +245,7 @@ export const fr = {
     privacy: "Confidentialité",
     pricing: "Tarifs",
     faq: "FAQ",
+    guides: "Guides mariage",
     rights: "Tous droits réservés.",
   },
 } as const;

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { GUIDES } from "@/lib/guides";
 import { localePath } from "@/lib/i18n";
 import { siteUrl } from "@/lib/seo";
 
@@ -24,6 +25,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
         alternates: { languages },
       });
     }
+  }
+  entries.push({
+    url: `${base}/guides`,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  });
+  for (const g of GUIDES) {
+    entries.push({
+      url: `${base}/guides/${g.slug}`,
+      lastModified: g.published,
+      changeFrequency: "monthly",
+      priority: 0.7,
+    });
   }
   for (const path of ["/cgu", "/confidentialite"]) {
     entries.push({
