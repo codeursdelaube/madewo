@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { InstallButton } from "@/components/pwa/InstallButton";
 import { Logo } from "@/components/ui/Logo";
 import { SignOutButton } from "./SignOutButton";
+
+/** Pages privées : jamais dans les moteurs de recherche. */
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 /** Espace organisateur (protégé par proxy.ts). */
 export default function AppLayout({ children }: LayoutProps<"/">) {

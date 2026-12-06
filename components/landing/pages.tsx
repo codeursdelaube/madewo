@@ -12,7 +12,9 @@ import {
 } from "@/components/landing/Sections";
 import { FEATURES } from "@/config/features";
 import { ADDONS, POT_COMMISSION_RATE, formatXof } from "@/config/plans";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { getDictionary, localePath, type Locale } from "@/lib/i18n";
+import { OG_IMAGE, faqJsonLd, homeJsonLd } from "@/lib/seo";
 
 /** Métadonnées d'une page de la vitrine, avec ses équivalents dans l'autre langue. */
 export function marketingMetadata(
@@ -31,12 +33,28 @@ export function marketingMetadata(
     description,
     alternates: {
       canonical: localePath(locale, path),
-      languages: { fr: localePath("fr", path), en: localePath("en", path) },
+      languages: {
+        fr: localePath("fr", path),
+        en: localePath("en", path),
+        "x-default": localePath("fr", path),
+      },
     },
+    // Next ne fusionne pas openGraph avec celui du layout : on redonne tout, image comprise.
     openGraph: {
+      type: "website",
+      siteName: "Madéwo",
       locale: locale === "en" ? "en_US" : "fr_FR",
+      alternateLocale: locale === "en" ? "fr_FR" : "en_US",
+      url: localePath(locale, path),
       title,
       description,
+      images: [OG_IMAGE],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [OG_IMAGE.url],
     },
   };
 }
@@ -46,6 +64,7 @@ export function HomeContent({ locale }: { locale: Locale }) {
   const t = getDictionary(locale);
   return (
     <>
+      <JsonLd data={homeJsonLd(locale, t)} />
       <Hero t={t.hero} />
       <MeaningSection t={t.meaning} />
       <CardSection t={t.card} />
@@ -104,6 +123,7 @@ export function FaqContent({ locale }: { locale: Locale }) {
   const t = getDictionary(locale);
   return (
     <div className="pt-16">
+      <JsonLd data={faqJsonLd(t.faq)} />
       <Faq t={t.faq} headingLevel={1} />
       <FinalCta t={t.finalCta} />
     </div>

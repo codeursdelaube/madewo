@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Great_Vibes, Manrope } from "next/font/google";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { PwaProvider } from "@/components/pwa/PwaProvider";
+import { OG_IMAGE } from "@/lib/seo";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -36,6 +37,26 @@ export const metadata: Metadata = {
   description:
     "Vos invitations, vos invités, votre grand jour. Tout au même endroit : carte d'invitation par IA, envoi WhatsApp, QR code personnel et contrôle d'entrée.",
   applicationName: "Madéwo",
+  keywords: [
+    "mariage",
+    "invitation de mariage",
+    "carte d'invitation",
+    "faire-part",
+    "RSVP",
+    "liste d'invités",
+    "QR code invités",
+    "dot",
+    "mariage traditionnel",
+    "WhatsApp",
+    "mobile money",
+    "Togo",
+    "Bénin",
+    "Côte d'Ivoire",
+    "Sénégal",
+    "Afrique",
+  ],
+  category: "lifestyle",
+  robots: { index: true, follow: true },
   appleWebApp: {
     capable: true,
     title: "Madéwo",
@@ -49,14 +70,14 @@ export const metadata: Metadata = {
     title: "Madéwo — Je vais te marier",
     description:
       "Vos invitations, vos invités, votre grand jour. Tout au même endroit.",
-    images: [
-      {
-        url: "/hero/hero-kente.jpg",
-        width: 1536,
-        height: 1024,
-        alt: "Alliance glissée au doigt de la mariée",
-      },
-    ],
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Madéwo — Je vais te marier",
+    description:
+      "Vos invitations, vos invités, votre grand jour. Tout au même endroit.",
+    images: [OG_IMAGE.url],
   },
   icons: {
     icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],

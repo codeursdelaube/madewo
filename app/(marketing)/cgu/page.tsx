@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { LegalPage } from "@/components/landing/LegalPage";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/cgu" },
   title: "Conditions générales",
   description: "Conditions générales d'utilisation et de vente de Madéwo.",
 };

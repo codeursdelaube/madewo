@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { LegalPage } from "@/components/landing/LegalPage";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/confidentialite" },
   title: "Confidentialité",
   description:
     "Comment Madéwo protège vos données, vos photos et celles de vos invités.",
