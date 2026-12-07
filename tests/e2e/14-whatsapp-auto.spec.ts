@@ -35,12 +35,26 @@ test.beforeAll(async () => {
     let raw = "";
     req.on("data", (c) => (raw += c));
     req.on("end", () => {
+      if (req.url === "/status") {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(
+          JSON.stringify({ state: "open", me: "22890000999@s.whatsapp.net" }),
+        );
+        return;
+      }
       if (req.url === "/send" && req.method === "POST") {
+        const body = JSON.parse(raw);
         received.push({
           path: req.url,
           auth: String(req.headers.authorization),
-          body: JSON.parse(raw),
+          body,
         });
+        // Numéro qui n'est pas sur WhatsApp : le service répond 422.
+        if (body.phone.endsWith("999")) {
+          res.writeHead(422, { "content-type": "application/json" });
+          res.end(JSON.stringify({ error: "not_on_whatsapp" }));
+          return;
+        }
         res.writeHead(200, { "content-type": "application/json" });
         res.end(JSON.stringify({ ok: true, id: "x" }));
         return;
@@ -65,7 +79,11 @@ test("envoi automatique des invitations et rappels J-7, sans doublon", async ({
   await signIn(context, user, baseURL!);
   const event = await seedActiveEvent(user);
   await sql(`update events set plan = 'PREMIUM' where id = $1`, [event.id]);
-  for (const [i, name] of ["Esi Mensah", "Kwabena Owusu"].entries()) {
+  for (const [i, name] of [
+    "Esi Mensah",
+    "Kwabena Owusu",
+    "Yaw Sans WhatsApp",
+  ].entries()) {
     const [g] = await sql<{ id: string }>(
       `insert into guests (id, "eventId", "shortCode", name, phone, seats, token)
        values (gen_random_uuid(), $1, $2, $3, $4, 1, $5) returning id`,
@@ -73,7 +91,7 @@ test("envoi automatique des invitations et rappels J-7, sans doublon", async ({
         event.id,
         `wa00${i}`,
         name,
-        `+2289000010${i}`,
+        i === 2 ? "+22890000999" : `+2289000010${i}`,
         randomBytes(16).toString("base64url"),
       ],
     );
@@ -86,14 +104,16 @@ test("envoi automatique des invitations et rappels J-7, sans doublon", async ({
   // Invitations automatiques.
   await page.goto(`/evenements/${event.id}/invites/envoi`);
   await page
-    .getByRole("button", { name: /Envoyer automatiquement à 2 invités/ })
+    .getByRole("button", { name: /Envoyer automatiquement à 3 invités/ })
     .click();
-  await expect(
-    page.getByRole("button", { name: "Toutes les invitations sont parties" }),
-  ).toBeVisible({
+  await expect(page.getByText(/2 envoyées · 1 échec/)).toBeVisible({
     timeout: 120_000,
   });
-  expect(received).toHaveLength(2);
+  // Le numéro hors WhatsApp n'a été tenté qu'une fois (pas de relance en boucle).
+  expect(received.filter((r) => r.body.phone.endsWith("999"))).toHaveLength(1);
+  const ok = received.filter((r) => !r.body.phone.endsWith("999"));
+  expect(ok).toHaveLength(2);
+  received.splice(0, received.length, ...ok);
   expect(received[0].auth).toBe("Bearer e2e-token");
   expect(received.map((r) => r.body.phone).sort()).toEqual([
     "22890000100",

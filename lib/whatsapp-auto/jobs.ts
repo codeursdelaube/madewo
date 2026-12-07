@@ -6,7 +6,18 @@ import { asGuestLocale, guestDictionary, intlLocale } from "@/lib/i18n/guest";
 import { guestLink } from "@/lib/links";
 import { planAllows } from "@/lib/plan-features";
 import { invitationMessage } from "@/lib/whatsapp";
-import { sendText, spacing, whatsappServiceConfigured } from "./service";
+import {
+  connectionState,
+  sendText,
+  spacing,
+  whatsappServiceConfigured,
+} from "./service";
+
+/** Un envoi resté « en cours » plus longtemps (serveur coupé en plein envoi) est réessayable. */
+const STALE_SENDING_MS = 15 * 60_000;
+
+export const NOT_CONNECTED =
+  "Le numéro WhatsApp de Madéwo n'est pas connecté pour le moment. Réessayez plus tard, ou utilisez l'envoi en rafale ci-dessous.";
 
 /** Envoi automatique : forfait Premium et serveur WhatsApp configuré. */
 export function autoSendAvailable(plan: string | null | undefined) {
@@ -26,12 +37,19 @@ async function claim(eventId: string, guestId: string, kind: string) {
       where: { guestId_kind: { guestId, kind } },
       select: { status: true },
     });
-    if (prev?.status !== "FAILED") return false;
+    const stale = new Date(Date.now() - STALE_SENDING_MS);
     const { count } = await db.messageLog.updateMany({
-      where: { guestId, kind, status: "FAILED" },
-      data: { status: "SENDING", error: null },
+      where: {
+        guestId,
+        kind,
+        OR: [
+          { status: "FAILED" },
+          { status: "SENDING", createdAt: { lt: stale } },
+        ],
+      },
+      data: { status: "SENDING", error: null, createdAt: new Date() },
     });
-    return count === 1;
+    return prev?.status !== "SENT" && count === 1;
   }
 }
 
@@ -63,7 +81,7 @@ async function deliver(
 }
 
 /** Invitations : un petit lot à la fois (appelé en boucle par l'écran d'envoi). */
-export async function sendInvitationBatch(eventId: string, max = 5) {
+export async function sendInvitationBatch(eventId: string, max = 3) {
   const event = await db.event.findUniqueOrThrow({
     where: { id: eventId },
     select: {
@@ -83,6 +101,8 @@ export async function sendInvitationBatch(eventId: string, max = 5) {
   });
   if (event.status !== "ACTIVE" || !autoSendAvailable(event.plan))
     throw new Error("Envoi automatique indisponible pour ce mariage.");
+  // Pas de numéro connecté : on n'essaie rien (sinon tout passerait en échec).
+  if ((await connectionState()) !== "open") throw new Error(NOT_CONNECTED);
   const il = intlLocale(asGuestLocale(event.locale));
   const date = event.subEvents[0]
     ? formatDate(event.subEvents[0].startsAt, event.timezone, il)
@@ -94,9 +114,7 @@ export async function sendInvitationBatch(eventId: string, max = 5) {
     eventId,
     invitedAt: null,
     phone: { not: null },
-    messages: {
-      none: { kind: "INVITATION", status: { in: ["SENT", "SENDING"] } },
-    },
+    messages: { none: { kind: "INVITATION" } },
   };
   const guests = await db.guest.findMany({
     where,
@@ -163,8 +181,9 @@ const REMINDER_KIND: Record<number, string> = {
  * Rappels du jour (tâche planifiée quotidienne) : J-14 aux invités sans réponse, J-7,
  * J-1 et le matin même aux invités qui ont confirmé. Au plus `budget` messages par passage.
  */
-export async function runReminders(now = new Date(), budget = 40) {
-  if (!whatsappServiceConfigured()) return { sent: 0, failed: 0, events: 0 };
+export async function runReminders(now = new Date(), budget = 30) {
+  if (!whatsappServiceConfigured() || (await connectionState()) !== "open")
+    return { sent: 0, failed: 0, events: 0, connected: false };
   const events = await db.event.findMany({
     where: { status: "ACTIVE", autoReminders: true, plan: "PREMIUM" },
     select: {
@@ -230,7 +249,8 @@ export async function runReminders(now = new Date(), budget = 40) {
       },
     });
     for (const g of guests) {
-      if (sent + failed >= budget) return { sent, failed, events: touched };
+      if (sent + failed >= budget)
+        return { sent, failed, events: touched, connected: true };
       // La première cérémonie à laquelle CET invité est convié.
       const sub =
         g.access
@@ -270,5 +290,5 @@ export async function runReminders(now = new Date(), budget = 40) {
       else if (result === "failed") failed++;
     }
   }
-  return { sent, failed, events: touched };
+  return { sent, failed, events: touched, connected: true };
 }

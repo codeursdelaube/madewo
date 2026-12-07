@@ -24,7 +24,9 @@ async function call(path: string, init: RequestInit = {}) {
       ...init.headers,
     },
     cache: "no-store",
-    signal: AbortSignal.timeout(30_000),
+    // Le service met les envois en file (4 à 6 s chacun) : on attend assez longtemps
+    // pour ne pas abandonner un message qui partira quand même (risque de doublon).
+    signal: AbortSignal.timeout(90_000),
   });
 }
 

@@ -9,7 +9,8 @@ import { asGuestLocale, intlLocale } from "@/lib/i18n/guest";
 import { invitationMessage, waLink } from "@/lib/whatsapp";
 import { AutoSender } from "@/components/guests/AutoSender";
 import { planAllows } from "@/lib/plan-features";
-import { autoSendAvailable } from "@/lib/whatsapp-auto/jobs";
+import { NOT_CONNECTED, autoSendAvailable } from "@/lib/whatsapp-auto/jobs";
+import { connectionState } from "@/lib/whatsapp-auto/service";
 import { autoSendInvitations, markInvited, setAutoReminders } from "../actions";
 
 export default function BurstPage({
@@ -86,13 +87,24 @@ async function Burst({ params }: { params: Promise<{ id: string }> }) {
     ),
   }));
   const auto = autoSendAvailable(event.plan);
+  const connected = auto ? (await connectionState()) === "open" : false;
   return (
     <div className="grid gap-6">
       {auto ? (
         <section className="grid gap-4 rounded-box border border-success/40 bg-base-100 p-5">
-          <h2 className="font-display text-2xl font-semibold">
-            Envoi automatique
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-2xl font-semibold">
+              Envoi automatique
+            </h2>
+            <span
+              className={`badge ${connected ? "badge-success" : "badge-warning"}`}
+            >
+              {connected ? "WhatsApp connecté" : "WhatsApp non connecté"}
+            </span>
+          </div>
+          {!connected ? (
+            <p className="text-sm text-base-content/75">{NOT_CONNECTED}</p>
+          ) : null}
           <AutoSender
             action={autoSendInvitations.bind(null, id)}
             pending={items.length}
