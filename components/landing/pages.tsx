@@ -10,6 +10,8 @@ import {
   MeaningSection,
   Pricing,
 } from "@/components/landing/Sections";
+import { SmoothScroll } from "@/components/landing/SmoothScroll";
+import { StorySection } from "@/components/landing/StorySection";
 import { FEATURES } from "@/config/features";
 import { ADDONS, POT_COMMISSION_RATE, formatXof } from "@/config/plans";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -59,14 +61,16 @@ export function marketingMetadata(
   };
 }
 
-/** Landing — sections dans l'ordre du cahier des charges. */
+/** Landing — récit interactif au scroll : enveloppe, envoi, RSVP, jour J. */
 export function HomeContent({ locale }: { locale: Locale }) {
   const t = getDictionary(locale);
   return (
     <>
+      <SmoothScroll />
       <JsonLd data={homeJsonLd(locale, t)} />
       <Hero t={t.hero} />
       <MeaningSection t={t.meaning} />
+      <StorySection story={t.story} card={t.card} />
       <CardSection t={t.card} />
       <HowItWorks t={t.how} />
       <DayJSection t={t.dayJ} />

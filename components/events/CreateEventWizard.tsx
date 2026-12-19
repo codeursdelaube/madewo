@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useSyncExternalStore } from "react";
 import { createEvent, type FormState } from "@/app/(app)/evenements/actions";
+import { DateTimePicker } from "@/components/ui/DateTimePicker";
 import { nowLocalInput, TIMEZONES } from "@/lib/dates";
 import {
   SUB_EVENT_KINDS,
@@ -256,11 +257,10 @@ export function CreateEventWizard() {
                   label="Date et heure"
                   error={errors[`subEvents.${i}.startsAt`]}
                 >
-                  <input
-                    type="datetime-local"
-                    className="input input-sm w-full"
+                  <DateTimePicker
+                    size="sm"
                     value={s.startsAt}
-                    onChange={(e) => update(i, { startsAt: e.target.value })}
+                    onChange={(v) => update(i, { startsAt: v })}
                     min={minDate}
                     required
                   />

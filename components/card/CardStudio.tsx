@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   choosePortrait,
   removePortrait,
@@ -369,27 +369,22 @@ export function CardStudio(props: {
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {(mode === "SEPARATE" ? [0, 1] : [0]).map((i) => (
-              <label key={i} className="block">
-                <span className="label mb-1 text-xs">
-                  {mode === "SEPARATE"
+              <PhotoDropzone
+                key={i}
+                label={
+                  mode === "SEPARATE"
                     ? i === 0
                       ? "Photo de la mariée"
                       : "Photo du marié"
-                    : "Photo"}
-                </span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="file-input file-input-sm w-full"
-                  onChange={(e) =>
-                    setFiles((f) =>
-                      f.map((x, j) =>
-                        j === i ? (e.target.files?.[0] ?? null) : x,
-                      ),
-                    )
-                  }
-                />
-              </label>
+                    : mode === "COUPLE"
+                      ? "Photo du couple"
+                      : "Votre photo"
+                }
+                file={files[i] ?? null}
+                onChange={(file) =>
+                  setFiles((f) => f.map((x, j) => (j === i ? file : x)))
+                }
+              />
             ))}
             {mode !== "NO_AI" ? (
               <>
@@ -529,6 +524,147 @@ export function CardStudio(props: {
           </div>
         </section>
       </div>
+    </div>
+  );
+}
+
+function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} o`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} Ko`;
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} Mo`;
+}
+
+/** Zone de téléversement photo à la charte Madéwo (aperçu, glisser-déposer, changer/retirer). */
+function PhotoDropzone({
+  label,
+  file,
+  onChange,
+}: {
+  label: string;
+  file: File | null;
+  onChange: (file: File | null) => void;
+}) {
+  const [dragOver, setDragOver] = useState(false);
+  const previewUrl = useMemo(
+    () => (file ? URL.createObjectURL(file) : null),
+    [file],
+  );
+
+  useEffect(() => {
+    if (!previewUrl) return;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
+  function handleDrop(e: React.DragEvent<HTMLLabelElement>) {
+    e.preventDefault();
+    setDragOver(false);
+    const dropped = e.dataTransfer.files?.[0];
+    if (dropped && /^image\/(jpeg|png|webp)$/.test(dropped.type)) {
+      onChange(dropped);
+    }
+  }
+
+  return (
+    <div className="block sm:col-span-2 first:sm:col-span-1 last:sm:col-span-1">
+      <span className="label mb-1.5 text-xs font-medium text-base-content/80">
+        {label}
+      </span>
+
+      <label
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragOver(true);
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={handleDrop}
+        className={`group relative flex cursor-pointer items-center gap-3.5 rounded-2xl border transition-all ${
+          file
+            ? "border-accent/60 bg-base-200/50 p-2.5 pr-3 hover:border-primary/60"
+            : dragOver
+              ? "border-dashed border-primary bg-base-200 p-4 ring-2 ring-primary/15"
+              : "border-dashed border-accent/70 bg-base-200/35 p-4 hover:border-primary hover:bg-base-200/70"
+        }`}
+      >
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          onChange={(e) => {
+            onChange(e.target.files?.[0] ?? null);
+            e.target.value = "";
+          }}
+        />
+
+        {file && previewUrl ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- aperçu local blob: avant envoi */}
+            <img
+              src={previewUrl}
+              alt=""
+              className="size-14 shrink-0 rounded-xl border border-accent/40 object-cover object-top shadow-sm"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-base-content">
+                {file.name}
+              </p>
+              <p className="text-xs text-base-content/65">
+                {formatFileSize(file.size)} · Prête à envoyer
+              </p>
+            </div>
+            <span className="btn btn-outline btn-primary btn-xs shrink-0 rounded-full px-3">
+              Changer
+            </span>
+            <button
+              type="button"
+              aria-label={`Retirer ${file.name}`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onChange(null);
+              }}
+              className="flex size-7 shrink-0 items-center justify-center rounded-full border border-base-300 bg-base-100 text-base-content/60 transition-colors hover:border-error/40 hover:text-error"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="size-3.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-base-100 text-primary shadow-sm ring-1 ring-accent/45 transition-transform group-hover:scale-105 group-hover:text-secondary">
+              <svg
+                viewBox="0 0 24 24"
+                className="size-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 16.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1.5M12 15V4m0 0-4 4m4-4 4 4" />
+              </svg>
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-primary">
+                Choisir une photo
+              </p>
+              <p className="text-xs text-base-content/65">
+                JPG, PNG ou WebP · cliquez ou glissez-déposez
+              </p>
+            </div>
+          </>
+        )}
+      </label>
     </div>
   );
 }

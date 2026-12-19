@@ -96,6 +96,26 @@ export function Hero({ t }: { t: Dictionary["hero"] }) {
             {t.payments}
           </p>
         </div>
+
+        {/* Invitation discrète au scroll */}
+        <a
+          href="#histoire"
+          className="group absolute bottom-5 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-1.5 text-xs font-medium tracking-[0.16em] text-primary/80 uppercase transition-colors hover:text-secondary md:flex"
+        >
+          <span>{t.scrollHint}</span>
+          <svg
+            viewBox="0 0 24 24"
+            className="size-4 animate-bounce"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14m0 0-5-5m5 5 5-5" />
+          </svg>
+        </a>
       </div>
     </section>
   );

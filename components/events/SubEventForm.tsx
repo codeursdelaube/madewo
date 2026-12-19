@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useSyncExternalStore } from "react";
 import { nowLocalInput } from "@/lib/dates";
+import { DateTimePicker } from "@/components/ui/DateTimePicker";
 import type { FormState } from "@/app/(app)/evenements/actions";
 import { SUB_EVENT_KINDS, type SubEventKind } from "@/lib/events";
 
@@ -67,12 +68,10 @@ export function SubEventForm({
           />
         </L>
         <L label="Date et heure" error={e.startsAt}>
-          <input
-            type="datetime-local"
+          <DateTimePicker
             name="startsAt"
             defaultValue={values.startsAt}
             min={minDate}
-            className="input w-full"
             required
           />
         </L>
