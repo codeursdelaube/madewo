@@ -28,6 +28,9 @@ export const mockProvider: PaymentProvider = {
   name: "MOCK",
 
   async createCheckout(input: CheckoutInput) {
+    if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
+      throw new Error("Montant de paiement invalide (doit être strictement positif).");
+    }
     const url = new URL(
       `/paiement-simule/${encodeURIComponent(input.providerRef)}`,
       input.returnUrl,
@@ -73,6 +76,9 @@ export const mockProvider: PaymentProvider = {
   },
 
   async requestPayout(input) {
+    if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
+      throw new Error("Montant de versement invalide (doit être strictement positif).");
+    }
     return { payoutRef: `mock-payout-${input.reference}`, status: "SUCCESS" };
   },
 };

@@ -10,6 +10,13 @@ import type { WebhookEvent } from "./types";
 /** Délais de transaction : le défaut de Prisma (5 s) est trop court sur un réseau lent. */
 const PAYMENT_TX = { maxWait: 10_000, timeout: 20_000 };
 
+/** Garanti qu'un montant de paiement est un entier strictement positif (anti montant négatif / nul / NaN). */
+export function assertPositiveAmount(amount: number, label = "Montant") {
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    throw new Error(`${label} invalide : doit être strictement positif.`);
+  }
+}
+
 /** Valeur stockée pour « invités illimités ». */
 export const UNLIMITED_GUESTS = 100_000;
 
@@ -59,6 +66,8 @@ export async function applyWebhook(provider: string, event: WebhookEvent) {
     });
     if (count === 0) return { ok: true as const, changed: false }; // déjà traité
     if (event.status !== "SUCCESS") return { ok: true as const, changed: true };
+    if (!Number.isSafeInteger(payment.amount) || payment.amount <= 0)
+      return { ok: false as const, reason: "invalid_amount" };
 
     const meta = payment.metadata as PaymentMetadata | null;
     if (meta?.type === "PLAN") {
@@ -156,6 +165,11 @@ export async function openCheckout(params: {
   checkout: Omit<CheckoutInput, "providerRef">;
 }) {
   const { provider, providerRef } = params;
+  assertPositiveAmount(params.payment.amount, "Montant du paiement");
+  assertPositiveAmount(params.checkout.amount, "Montant de la session");
+  if (params.payment.amount !== params.checkout.amount) {
+    throw new Error("Incohérence de montant entre le paiement et la session.");
+  }
   return db.$transaction(
     async (tx) => {
       await tx.$queryRaw`select pg_advisory_xact_lock(hashtext(${params.lockKey}))::text as locked`;

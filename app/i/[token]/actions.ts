@@ -55,7 +55,12 @@ export async function submitRsvp(
 export type ContributionState = { error?: string } | undefined;
 
 const contributionSchema = z.object({
-  amount: z.coerce.number().int().max(5_000_000, "Montant trop élevé"),
+  amount: z.coerce
+    .number()
+    .int("Le montant doit être un nombre entier")
+    .positive("Le montant doit être positif")
+    .min(100, "Montant minimum : 100 FCFA")
+    .max(5_000_000, "Montant trop élevé"),
   displayName: z.string().trim().max(60).optional(),
   anonymous: z.boolean(),
   message: z.string().trim().max(300).optional(),
@@ -90,6 +95,8 @@ export async function startContribution(
   if (!parsed.success)
     return { error: parsed.error.issues[0]?.message ?? "Montant invalide." };
   const { amount, anonymous, message } = parsed.data;
+  if (!Number.isSafeInteger(amount) || amount <= 0)
+    return { error: "Le montant doit être positif." };
   if (amount < pot.minAmount)
     return { error: `Montant minimum : ${pot.minAmount} FCFA.` };
   const phone =

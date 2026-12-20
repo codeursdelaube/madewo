@@ -101,7 +101,7 @@ export async function requestPotPayout(
   });
   if (pending) return { error: "Un versement est déjà en cours." };
   const { available } = await potTotals(eventId, pot.id);
-  if (available < 1000)
+  if (!Number.isSafeInteger(available) || available < 1000)
     return {
       error:
         "Il faut au moins 1 000 FCFA disponibles pour demander un versement.",

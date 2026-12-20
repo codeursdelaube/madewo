@@ -285,6 +285,8 @@ export async function startPlanCheckout(
     return { error: "Ce forfait est déjà actif ou inférieur au vôtre." };
   // Montée en gamme : on ne paie que la différence.
   const amount = target.price - (current?.price ?? 0);
+  if (!Number.isSafeInteger(amount) || amount <= 0)
+    return { error: "Montant invalide." };
 
   const provider = getPaymentProvider();
   const providerRef = `mdw_${guestToken()}`;
@@ -341,6 +343,8 @@ export async function startAddonCheckout(
       fieldErrors: { phone: "Numéro invalide" },
     };
   const addon = ADDONS.find((a) => a.key === key.data)!;
+  if (!Number.isSafeInteger(addon.price) || addon.price <= 0)
+    return { error: "Montant invalide." };
   const event = await db.event.findUniqueOrThrow({
     where: { id: eventId },
     select: { title: true, status: true },

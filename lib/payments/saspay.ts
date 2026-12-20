@@ -133,6 +133,8 @@ async function settledStatus(
   );
   const paid = Math.round(Number.parseFloat(detail.amount) * 100);
   if (
+    !Number.isSafeInteger(paid) ||
+    paid <= 0 ||
     paid !== expected.amount * 100 ||
     detail.currency.toUpperCase() !== expected.currency.toUpperCase()
   ) {
@@ -166,6 +168,9 @@ export const saspayProvider: PaymentProvider = {
   acceptsUnsignedProbe: true,
 
   async createCheckout(input: CheckoutInput) {
+    if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
+      throw new Error("Montant de paiement invalide (doit être strictement positif).");
+    }
     const session = await call<CheckoutSession>("/checkout-sessions/", {
       method: "POST",
       body: JSON.stringify({

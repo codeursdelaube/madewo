@@ -42,7 +42,7 @@ export const PLANS: PlanConfig[] = [
   {
     key: "ESSENTIEL",
     name: "Essentiel",
-    price: 15_000,
+    price: 5_000,
     currency: "XOF",
     guestLimit: 100,
     aiGenerations: 6,
@@ -59,7 +59,7 @@ export const PLANS: PlanConfig[] = [
   {
     key: "STANDARD",
     name: "Standard",
-    price: 35_000,
+    price: 12_000,
     currency: "XOF",
     guestLimit: 300,
     aiGenerations: 20,
@@ -77,7 +77,7 @@ export const PLANS: PlanConfig[] = [
   {
     key: "PREMIUM",
     name: "Premium",
-    price: 75_000,
+    price: 25_000,
     currency: "XOF",
     guestLimit: null,
     aiGenerations: 60,
@@ -95,11 +95,11 @@ export const PLANS: PlanConfig[] = [
 
 /** Options à l'unité (prix indicatifs). */
 export const ADDONS = [
-  { key: "AI_10", label: "10 générations IA", price: 3_000 },
-  { key: "GUESTS_100", label: "+100 invités", price: 10_000 },
-  { key: "TEMPLATE_PREMIUM", label: "Template premium", price: 5_000 },
-  { key: "PDF_HD", label: "Impression PDF haute définition", price: 2_000 },
-  { key: "POT_ESSENTIEL", label: "Cagnotte (forfait Essentiel)", price: 5_000 },
+  { key: "AI_10", label: "10 générations IA", price: 2_000 },
+  { key: "GUESTS_100", label: "+100 invités", price: 5_000 },
+  { key: "TEMPLATE_PREMIUM", label: "Template premium", price: 3_000 },
+  { key: "PDF_HD", label: "Impression PDF haute définition", price: 1_500 },
+  { key: "POT_ESSENTIEL", label: "Cagnotte (forfait Essentiel)", price: 3_000 },
 ] as const;
 
 /** Commission Madéwo sur chaque contribution à la cagnotte (affichée avant paiement). */
