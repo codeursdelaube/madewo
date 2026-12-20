@@ -1,5 +1,18 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { authCookieOptions } from "@/lib/supabase/cookie-options";
+
+/**
+ * Copie les cookies rafraîchis par Supabase sur une réponse de redirection,
+ * sinon le refresh token rotatif est perdu et l'utilisateur est déconnecté.
+ */
+function redirectWithCookies(url: URL, source: NextResponse) {
+  const redirect = NextResponse.redirect(url);
+  for (const cookie of source.cookies.getAll()) {
+    redirect.cookies.set(cookie);
+  }
+  return redirect;
+}
 
 /**
  * Rafraîchit la session Supabase et protège l'espace organisateur.
@@ -11,11 +24,16 @@ export async function proxy(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   let response = NextResponse.next({ request });
 
+  const isApi = request.nextUrl.pathname.startsWith("/api/");
+
   // Supabase non configuré : on bloque plutôt que d'ouvrir l'espace organisateur.
   if (!url || !key) {
     console.error(
       "[auth] NEXT_PUBLIC_SUPABASE_URL ou NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY manquante : espace organisateur indisponible.",
     );
+    if (isApi) {
+      return NextResponse.json({ error: "auth_unavailable" }, { status: 503 });
+    }
     return new NextResponse(MAINTENANCE_HTML, {
       status: 503,
       headers: {
@@ -26,7 +44,17 @@ export async function proxy(request: NextRequest) {
     });
   }
 
+  const forwardedProto = request.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    .trim();
+  const secure = forwardedProto
+    ? forwardedProto === "https"
+    : request.nextUrl.protocol === "https:";
+  const defaults = authCookieOptions(secure);
+
   const supabase = createServerClient(url, key, {
+    cookieOptions: defaults,
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -36,7 +64,7 @@ export async function proxy(request: NextRequest) {
           request.cookies.set(name, value);
         response = NextResponse.next({ request });
         for (const { name, value, options } of cookiesToSet) {
-          response.cookies.set(name, value, options);
+          response.cookies.set(name, value, { ...defaults, ...options, secure });
         }
       },
     },
@@ -47,6 +75,9 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // Les routes API gèrent elles-mêmes leur réponse 401 JSON ; le proxy rafraîchit juste les cookies.
+  if (isApi) return response;
+
   const isAuthPage = request.nextUrl.pathname.startsWith("/connexion");
 
   if (!user && !isAuthPage) {
@@ -56,14 +87,14 @@ export async function proxy(request: NextRequest) {
       "suite",
       request.nextUrl.pathname + request.nextUrl.search,
     );
-    return NextResponse.redirect(login);
+    return redirectWithCookies(login, response);
   }
 
   if (user && isAuthPage) {
     const dashboard = request.nextUrl.clone();
     dashboard.pathname = "/tableau-de-bord";
     dashboard.search = "";
-    return NextResponse.redirect(dashboard);
+    return redirectWithCookies(dashboard, response);
   }
 
   return response;
@@ -78,5 +109,8 @@ export const config = {
     "/tableau-de-bord/:path*",
     "/evenements/:path*",
     "/scanner/:path*",
+    "/api/ai/:path*",
+    "/api/cards/:path*",
+    "/api/scan/:path*",
   ],
 };
