@@ -35,6 +35,15 @@ const localDateTime = z
   .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Date et heure requises");
 const timezone = z.enum(TIMEZONES.map((t) => t.value) as [string, ...string[]]);
 
+function isHttpUrl(value: string) {
+  try {
+    const protocol = new URL(value).protocol;
+    return protocol === "https:" || protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 const subEventSchema = z.object({
   kind: z.enum(Object.keys(SUB_EVENT_KINDS) as [string, ...string[]]),
   name: z.string().trim().min(2, "Nom requis").max(80),
@@ -42,7 +51,13 @@ const subEventSchema = z.object({
   venueName: z.string().trim().min(2, "Lieu requis").max(120),
   address: z.string().trim().min(2, "Adresse requise").max(200),
   mapsUrl: z
-    .union([z.literal(""), z.url("Lien de carte invalide").max(500)])
+    .union([
+      z.literal(""),
+      z
+        .url("Lien de carte invalide")
+        .max(500)
+        .refine(isHttpUrl, "Le lien doit commencer par https:// ou http://"),
+    ])
     .optional(),
   dressCode: z.string().trim().max(120).optional(),
 });

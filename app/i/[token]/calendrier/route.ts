@@ -1,5 +1,6 @@
 import { loadGuestByToken } from "@/lib/guest-page";
 import { guestDictionary } from "@/lib/i18n/guest";
+import { guestLink } from "@/lib/links";
 
 function ics(date: Date) {
   return date
@@ -44,7 +45,7 @@ export async function GET(
       `DTEND:${ics(end)}`,
       `SUMMARY:${esc(cal.summary(s.name, data.event.partnerOneName, data.event.partnerTwoName))}`,
       `LOCATION:${esc(`${s.venueName}, ${s.address}`)}`,
-      `DESCRIPTION:${esc(cal.description(new URL(`/i/${token}`, request.url).toString()))}`,
+      `DESCRIPTION:${esc(cal.description(guestLink(token)))}`,
       "BEGIN:VALARM",
       "TRIGGER:-PT3H",
       "ACTION:DISPLAY",
@@ -54,13 +55,19 @@ export async function GET(
     );
   }
   lines.push("END:VCALENDAR");
+  const rawName = `mariage-${data.event.partnerOneName}-${data.event.partnerTwoName}`
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\w-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .toLowerCase()
+    .slice(0, 80);
+  const filename = rawName || "mariage";
   return new Response(lines.join("\r\n"), {
     headers: {
       "content-type": "text/calendar; charset=utf-8",
-      "content-disposition":
-        `attachment; filename="mariage-${data.event.partnerOneName}-${data.event.partnerTwoName}.ics"`
-          .normalize("NFD")
-          .replace(/[̀-ͯ]/g, ""),
+      "content-disposition": `attachment; filename="${filename}.ics"`,
+      "x-content-type-options": "nosniff",
       "cache-control": "private, no-store",
     },
   });

@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
 const projectRoot = process.cwd();
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   outputFileTracingRoot: projectRoot,
   // Polices TTF lues à l'exécution par le rendu des cartes (next/og).
   outputFileTracingIncludes: {
@@ -60,6 +61,13 @@ const nextConfig: NextConfig = {
             value: "max-age=63072000; includeSubDomains",
           },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-DNS-Prefetch-Control", value: "off" },
+          { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+          {
+            key: "Cross-Origin-Opener-Policy",
+            value: "same-origin-allow-popups",
+          },
+          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
           {
             key: "Permissions-Policy",
             value: "camera=(self), microphone=(), geolocation=()",

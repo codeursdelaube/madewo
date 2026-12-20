@@ -181,8 +181,10 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
         </h2>
         <ol className="mt-4 grid gap-3">
           {subEvents.map((s) => {
+            const safeMapsUrl =
+              s.mapsUrl && /^https?:\/\//i.test(s.mapsUrl) ? s.mapsUrl : null;
             const maps =
-              s.mapsUrl ??
+              safeMapsUrl ??
               `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.venueName}, ${s.address}${event.city ? `, ${event.city}` : ""}`)}`;
             return (
               <li

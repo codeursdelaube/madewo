@@ -44,17 +44,20 @@ export async function GET(
     texts: card.texts as CardTexts,
     portraitUrl: card.portraitUrl,
   };
-  const name =
+  const rawName =
     `carte-${(card.texts as CardTexts).one}-${(card.texts as CardTexts).two}-${format}`
       .normalize("NFD")
       .replace(/[^\w-]+/g, "")
-      .toLowerCase();
+      .toLowerCase()
+      .slice(0, 80);
+  const name = rawName || `carte-${format}`;
   if (format === "a5") {
     const pdf = await renderCardPdf(input);
     return new Response(new Uint8Array(pdf), {
       headers: {
         "content-type": "application/pdf",
         "content-disposition": `attachment; filename="${name}.pdf"`,
+        "x-content-type-options": "nosniff",
         "cache-control": "private, no-store",
       },
     });
@@ -65,6 +68,7 @@ export async function GET(
     headers: {
       "content-type": "image/png",
       "content-disposition": `${inline ? "inline" : "attachment"}; filename="${name}.png"`,
+      "x-content-type-options": "nosniff",
       "cache-control": "private, no-store",
     },
   });

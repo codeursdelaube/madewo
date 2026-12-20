@@ -104,7 +104,11 @@ function authorized(req) {
 }
 
 function json(res, status, body) {
-  res.writeHead(status, { "content-type": "application/json" });
+  res.writeHead(status, {
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff",
+    "cache-control": "no-store",
+  });
   res.end(JSON.stringify(body));
 }
 
@@ -114,32 +118,44 @@ async function readJson(req) {
     raw += chunk;
     if (raw.length > 20_000) throw Object.assign(new Error("too_large"), { status: 413 });
   }
-  return raw ? JSON.parse(raw) : {};
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    throw Object.assign(new Error("invalid_json"), { status: 400 });
+  }
 }
 
 const server = createServer(async (req, res) => {
-  if (req.url === "/health") return json(res, 200, { ok: true });
+  const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
+  if (pathname === "/health") return json(res, 200, { ok: true });
   if (!authorized(req)) return json(res, 401, { error: "unauthorized" });
   try {
-    if (req.method === "GET" && req.url === "/status")
+    if (req.method === "GET" && pathname === "/status")
       return json(res, 200, { state, me: sock?.user?.id ?? null });
 
-    if (req.method === "GET" && req.url === "/qr") {
+    if (req.method === "GET" && pathname === "/qr") {
       if (!lastQr) return json(res, 404, { error: "no_qr" });
       const png = await QRCode.toBuffer(lastQr, { width: 400, margin: 2 });
-      res.writeHead(200, { "content-type": "image/png" });
+      res.writeHead(200, {
+        "content-type": "image/png",
+        "x-content-type-options": "nosniff",
+        "cache-control": "no-store",
+      });
       return res.end(png);
     }
 
-    if (req.method === "POST" && req.url === "/pair") {
+    if (req.method === "POST" && pathname === "/pair") {
       const { phone } = await readJson(req);
+      const digits = String(phone ?? "").replace(/\D/g, "");
+      if (digits.length < 8 || digits.length > 15)
+        return json(res, 400, { error: "invalid_phone" });
       if (sock?.authState?.creds?.registered)
         return json(res, 409, { error: "already_paired" });
-      const code = await sock.requestPairingCode(String(phone ?? "").replace(/\D/g, ""));
+      const code = await sock.requestPairingCode(digits);
       return json(res, 200, { code });
     }
 
-    if (req.method === "POST" && req.url === "/send") {
+    if (req.method === "POST" && pathname === "/send") {
       const { phone, text } = await readJson(req);
       if (!phone || !text) return json(res, 400, { error: "phone_and_text_required" });
       const id = await enqueue(() => sendText(phone, text));
@@ -148,7 +164,11 @@ const server = createServer(async (req, res) => {
 
     return json(res, 404, { error: "not_found" });
   } catch (e) {
-    return json(res, e.status ?? 500, { error: e.message ?? "error" });
+    if (e.status && e.status < 500) {
+      return json(res, e.status, { error: e.message ?? "error" });
+    }
+    console.error("[whatsapp]", e.message ?? e);
+    return json(res, e.status ?? 500, { error: "internal_error" });
   }
 });
 

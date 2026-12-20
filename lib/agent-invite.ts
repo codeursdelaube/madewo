@@ -34,8 +34,14 @@ export function createAgentInvite(
   return `${data}.${sign(data)}`;
 }
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function readAgentInvite(token: string): Payload | null {
-  const [data, sig] = token.split(".");
+  if (!token || token.length > 2048) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [data, sig] = parts;
   if (!data || !sig) return null;
   const expected = sign(data);
   if (
@@ -47,9 +53,15 @@ export function readAgentInvite(token: string): Payload | null {
     const p = JSON.parse(Buffer.from(data, "base64url").toString()) as Payload;
     if (
       typeof p.e !== "string" ||
+      !UUID_RE.test(p.e) ||
       !Array.isArray(p.s) ||
+      p.s.length > 20 ||
+      !p.s.every((id) => typeof id === "string" && UUID_RE.test(id)) ||
       typeof p.v !== "number" ||
+      !Number.isInteger(p.v) ||
+      p.v < 1 ||
       typeof p.x !== "number" ||
+      !Number.isFinite(p.x) ||
       p.x < Date.now()
     )
       return null;
