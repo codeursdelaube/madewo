@@ -20,6 +20,19 @@ function redirectWithCookies(url: URL, source: NextResponse) {
  * statiques et rapides).
  */
 export async function proxy(request: NextRequest) {
+  const { pathname, searchParams } = request.nextUrl;
+
+  // Si Supabase redirige vers /?code=... (Site URL de repli quand ?suite= n'est pas
+  // autorisé dans Redirect URLs), on transfère immédiatement vers /auth/callback.
+  if (pathname === "/") {
+    if (searchParams.has("code")) {
+      const callback = request.nextUrl.clone();
+      callback.pathname = "/auth/callback";
+      return NextResponse.redirect(callback);
+    }
+    return NextResponse.next({ request });
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   let response = NextResponse.next({ request });
@@ -105,6 +118,7 @@ const MAINTENANCE_HTML = `<!doctype html><html lang="fr"><head><meta charset="ut
 
 export const config = {
   matcher: [
+    "/",
     "/connexion",
     "/tableau-de-bord/:path*",
     "/evenements/:path*",
